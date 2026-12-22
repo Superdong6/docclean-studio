@@ -1,0 +1,100 @@
+# GitHub 发布说明 / GitHub publishing notes
+
+本文准备 DocClean Studio 的公开仓库介绍、About 文案、Topics、上传前检查与发布命令。项目已选定 **MIT License**，面向公众公开并允许下载、部署与二次修改；请只提交程序源代码和公开文档。
+
+## 1. 建议的仓库基本资料
+
+**仓库名（建议）**：`docclean-studio`
+
+**中文简介（GitHub About，≤ 350 字符）**：
+
+> Windows 文档净化工作台：批量将 Word/PDF 转为 Markdown，按规则清洗标题、段落、关键词、公式、表格与图片，自动质检并支持人工复核。支持 MinerU 官方云/本地 HTTP/CLI、DeepSeek 与本地 OpenAI 兼容千问；产物默认只保留清洗 MD、原格式原件和 images。
+
+**English description (About)**：
+
+> A Windows desktop workbench for batch Word/PDF → Markdown conversion, rule-based cleaning, evidence-backed metadata and keywords, auditable quality review, and three-file knowledge-base-ready output folders. Supports official/local-HTTP MinerU, DeepSeek and an OpenAI-compatible local Qwen endpoint.
+
+**Short tagline / README opening**：
+
+> 本地留存、过程可查、原文有据的文档净化工具。 / Local-first, auditable document cleaning for Windows.
+
+**Topics**：`windows`, `pyside6`, `document-conversion`, `markdown`, `mineru`, `deepseek`, `qwen`, `openai-compatible`, `ocr`, `document-cleaning`, `quality-assurance`, `chinese-documents`
+
+**README 展示顺序建议**：中文 README.md（默认）→ README.en.md → 操作手册截图 → 功能/输入输出 → 快速开始 → 切换 MinerU 与模型 → 隐私 → 测试 → 许可证。GitHub 仓库首页会自动显示 `README.md`；英文用户从顶部的中英文链接切换。
+
+## 2. 当前公开文档
+
+- `README.md`：中文完整说明、依赖、设置、CLI、过程资料、故障排查、MIT 许可。
+- `docs/部署与发布.md`：Releases 下载、SHA-256 校验、源码部署、CI 与 Windows Release。
+- `README.en.md`：English overview, quick start, backends, output contract, privacy, tests, repository map.
+- `docs/操作手册.md` + `docs/操作手册.html`：10 张编号截图，含本地/内网千问与 HTTP MinerU 切换界面；从导入到成果、人工复核、过程资料位置。HTML 是完全自包含的离线手册。
+- `docs/处理流程说明.md`：实现细节、路由、隐私门限、失败策略与当前验证状态。
+- `测试结果.md`：最近一次全量测试和环境边界。
+- `examples/README.md`：离线示例的输入、三项成果和历史过程资料。
+- `docs/GitHub发布说明.md`：本文件。
+
+内部方案评审 `docs/同行方案评审-Docclean.md` 不属于公开文档，已加入 `.gitignore` 并脱敏内网地址；不要强制加入公开仓库。
+
+截图为公开样例（《中华人民共和国测绘法》）的离线演示，不含真实用户材料或个人路径；新设置页截图如需更新，请用公开样例重新生成，勿截入本机用户名、API Key、内部服务地址或真实成果。
+
+## 3. 上传前隐私与安全检查（必须）
+
+1. **只提交程序源代码和公开文档**：`docclean/`、`tests/`、`docs/`、`examples/`、`packaging/`、`requirements*.txt`、`pyproject.toml`、`pytest.ini`、`run.bat`、`run_app.py`、`README.md`、`README.en.md`、`测试结果.md`、`.gitignore`。不要提交真实用户材料、旧成果、内部评估、旧 zip/EXE 或本机 settings。
+2. **不得提交**：`.venv/`、`.tmp/`、`build/`、`dist/`、`交付/`、`结果/`、`测试/`、`云南大学…`、`DocCleanStudio/`、`DocClean-colleague/`、`ccyy/`、`acl-recovery/`、`docs/同行方案评审-Docclean.md`（内部评审）等本地数据。`.gitignore` 已扩展这些目录及 `.zip`、`.log`、`.env`、`settings.json`、`qwen_secret.bin`、旧缓存目录；仍须用 `git status --short` 逐项检查，不要盲目 `git add -f`。
+3. **敏感值与内网地址**：当前仓库源码默认地址是 `http://127.0.0.1:8093`、`http://127.0.0.1:18000/v1` 占位，不应放入团队内网 IP、真实账号密码、含用户名密码的 URL、`sk-…` Key、`MINERU_API_TOKEN` 或 DeepSeek 用量记录。密钥只应存在环境变量、系统凭据库或 DPAPI 文件。
+4. **测试截图**：检查 `docs/images/` 和 `docs/操作手册.html` 的嵌入图没有本机用户名、浏览器历史、任务栏/聊天窗口、真实文件名或凭证。截图应是干净的窗口图，不是整个桌面截图。
+5. **依赖与大文件**：确认没有误提交 `.exe`、大 zip、private venv、模型权重。示例只保留小型公开样例和过程资料演示。
+6. **许可证**：本项目采用根目录 `LICENSE` 中的 MIT License（Copyright © 2026 DocClean Studio contributors），README 中文/英文版均已链接。第三方依赖保持各自许可证；不要删除 `LICENSE` 或版权声明。
+
+## 4. 初始化并本地检查
+
+在工作区根目录打开 PowerShell（先关闭任何占用目录的程序；不要在仍有敏感文件的目录里直接 `git add .`，先确认 `.gitignore` 生效）：
+
+```powershell
+git init
+git branch -M main
+git add .
+git status --short
+git diff --cached --stat
+```
+
+再查已暂存文件里是否混入本机数据、压缩包、密钥或内网地址（应当无命中或只有占位示例）：
+
+```powershell
+# 1) 不应有本地数据/构建/密钥类文件
+git ls-files | Select-String -Pattern '(^|/)(\.venv|\.tmp|build|dist|交付|结果|测试|DocCleanStudio|DocClean-colleague|云南大学|ccyy|acl-recovery)(/|$)|\.(zip|log|bin|exe|pyc)$'
+
+# 2) 不应出现团队实际内网地址或密钥样式（占位 127.0.0.1 可保留）
+git grep -n -I -E '10\.62\.|sk-[A-Za-z0-9]{16,}|api[_-]?key\s*[:=]\s*[A-Za-z0-9]{20,}|https?://[^/[:space:]:@]+:[^/[:space:]@]+@'
+
+# 3) 确认没有纳入旧打包产物或本机配置目录
+Test-Path '.venv'; Test-Path 'dist'; Test-Path 'DocCleanStudio'; Test-Path '交付'
+```
+
+若 `git status` 出现上述目录或真实文件，先修订 `.gitignore`/移出暂存区，不要推送。`git add .` 暂存后若发现误加，可用 `git rm --cached <路径>` 取消暂存（不要用 `git reset --hard` 清掉本地工作）。
+
+## 5. 提交、创建公开仓库并发布可下载版本
+
+1. 仓库所有者在本机用 `gh auth login` 登录自己的 GitHub 账号（OAuth 浏览器/设备码；不要把 token 粘到 Issue、聊天或仓库）。首次创建公开仓库可以用 GitHub CLI：
+
+```powershell
+git branch -M main
+git commit -m "Initial public release: DocClean Studio 1.0.0"
+gh repo create docclean-studio --public --source=. --remote=origin --push --description "A Windows desktop workbench for batch Word/PDF to Markdown cleaning and quality review"
+```
+
+也可以在 GitHub 网页新建空公开仓库，再 `git remote add origin https://github.com/<owner>/docclean-studio.git` 和 `git push -u origin main`。
+2. 打开仓库 Settings → About，粘贴上面的中文/英文简介与 Topics；Visibility 确认为 Public。
+3. `push` 到 `main` 会触发 `.github/workflows/ci.yml`：在干净的 `windows-latest` runner 上执行 compileall 与完整 pytest。先确认 CI 绿色。
+4. 发布下载版：推送版本标签（例如 `git tag -a v1.0.0 -m "DocClean Studio 1.0.0"` 后 `git push origin v1.0.0`）。`.github/workflows/release-windows.yml` 会先测试，再重建 onedir EXE，生成 `DocCleanStudio-windows-x64.zip` 与 `SHA256SUMS.txt`，并发布到该标签的 GitHub Release。也可在 Actions 页面手动触发 workflow_dispatch 得到 artifact（不会发布 Release）。
+5. 打开 Releases 检查附件名、文件大小与 SHA-256，再在匿名/未登录浏览器确认可以下载。把 Release 链接或仓库地址发给大家；详细用户步骤见 [部署与发布](部署与发布.md)。
+6. README 的截图、相对链接和 HTML 手册都按仓库相对路径引用；推完后检查 GitHub 页面的渲染预览以及 `docs/操作手册.html` 的打开效果。不要附带旧的 `dist/` 或旧 `交付/` 压缩包作为最新版本。
+7. 若 CI/Release 失败，在该次运行日志里定位后修复并提交新提交/新标签（不要移动或覆盖已经发布的同版本标签）；失败时不要把本地未验证压缩包冒充 CI 产物。
+
+## 6. 对外介绍可用文案（短版）
+
+**中文**：DocClean Studio 是面向 Windows 的文档净化工作台，适合需要把大量 Word/PDF 原文转成可读 Markdown、再按项目规范整理进知识库的团队。它把转换、结构清洗、元数据/关键词建议、自动质检和人工复核串成可追溯流程；所有改动保留原文、修改后文本和理由，模型只给候选，不整篇改写原文。默认成果只保留清洗 Markdown、原格式文件和 images；质检报告、清洗记录、元数据证据和转换日志在独立过程资料区可查。
+
+**English**：DocClean Studio is a Windows desktop workbench for turning batches of Word/PDF documents into cleaned, reviewable Markdown. It combines conversion, rule-based structure cleaning, evidence-backed metadata and keywords, automated checks, and a human review loop. Every repair is recorded with its original text and reason; AI models only suggest candidates and never rewrite the full source. A result folder contains only cleaned Markdown, the untouched original, and images, while reports, cleaning logs, metadata evidence and conversion logs remain available in a separate process-materials area.
+
+**边界声明**：不宣称“完全与原文一致”，不替代官方版本/有效性核验；扫描 PDF 的 OCR、表格合并、公式、藏文/少数民族文字仍需人工复核；真实模型质量受所配置服务影响。公开仓库不包含 API Key，也不包含任何用户文档。

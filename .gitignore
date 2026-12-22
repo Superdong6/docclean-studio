@@ -1,0 +1,42 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+pytest-cache-files-*/
+build/
+dist/
+*.spec.bak
+.tmp/
+*.log
+.docclean_work/
+# === Local user data, previous outputs and internal references (do NOT publish) ===
+.docclean_cache/
+.docclean_work/
+.docclean_web_tmp/
+docclean-word-*/
+*.zip
+*.log
+# configuration / credentials (kept in the user profile by the app)
+.env
+.env.*
+settings.json
+qwen_secret.bin
+qwen_secret.bin.*
+
+# Local-only folders from the development workspace
+结果/
+测试/
+测试*/
+交付/
+DocCleanStudio/
+DocClean-colleague/
+ccyy/
+acl-recovery/
+云南大学*/
+Docclean-main*/
+tmp*/
+Figure*
+Visio*
+
+# Internal review of another team's project (private analysis; never publish)
+docs/同行方案评审-Docclean.md

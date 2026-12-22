@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "entries": {
+    "ea7e801f5ecf7a3fd80d90155e184cd1bdb22e708e8ab583859985bf87c925e1": {
+      "status": "需人工复核",
+      "output_dir": "D:\\qx\\examples\\agent_output\\TD112-1-20170427-中华人民共和国测绘法",
+      "zip_path": "",
+      "record_path": "D:\\qx\\examples\\process_materials\\work\\20261222-021453\\jobs\\001-sample\\record.json",
+      "base_name": "TD112-1-20170427-中华人民共和国测绘法",
+      "title": "中华人民共和国测绘法",
+      "category": "law",
+      "security": 1,
+      "sha256": "6eadd85da14cbd12b8a2331b99a2051fe9c8d34134e332e007e52a0614913984",
+      "rules_hash": "98ced27a458a6e205bdfb8cdb2ed6d7604151434d300437ee8ed07eaee403562",
+      "updated_at": "2026-12-22T02:14:53+08:00"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "key": "bbf30e397eac39ad934e6f2d2c7a36a5b5271fe4bda78522b25fc66b8b441d65",
+  "saved_at": "2026-12-22T02:14:53+08:00",
+  "tool": "python-docx",
+  "tool_version": "1.2.0",
+  "duration_sec": 0.0,
+  "warnings": [],
+  "cloud_info": {},
+  "images": [
+    {
+      "source": "document-image-1",
+      "stored": "D:\\qx\\examples\\process_materials\\work\\20261222-021453\\jobs\\001-sample\\images\\sample-图1.png",
+      "relative": "images/sample-图1.png",
+      "caption": "",
+      "kind": "figure",
+      "note": ""
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "category": "law",
+  "template_key": "law",
+  "fields": [
+    {
+      "name": "中文名称",
+      "value": "中华人民共和国测绘法",
+      "evidence": "第1行：# 中华人民共和国测绘法",
+      "confidence": 0.9,
+      "source": "rule",
+      "machine_translated": false,
+      "needs_review": false
+    },
+    {
+      "name": "英文名称",
+      "value": "",
+      "evidence": "",
+      "confidence": 0.0,
+      "source": "empty",
+      "machine_translated": false,
+      "needs_review": true
+    },
+    {
+      "name": "发布日期",
+      "value": "2017-04-27",
+      "evidence": "第5行：发布日期：2017年4月27日",
+      "confidence": 0.9,
+      "source": "rule",
+      "machine_translated": false,
+      "needs_review": false
+    },
+    {
+      "name": "实施日期",
+      "value": "",
+      "evidence": "",
+      "confidence": 0.0,
+      "source": "empty",
+      "machine_translated": false,
+      "needs_review": false
+    },
+    {
+      "name": "发布单位",
+      "value": "全国人民代表大会常务委员会",
+      "evidence": "第7行：发布单位：全国人民代表大会常务委员会",
+      "confidence": 0.9,
+      "source": "rule",
+      "machine_translated": false,
+      "needs_review": false
+    },
+    {
+      "name": "修订状态",
+      "value": "2017-04-27 修订",
+      "evidence": "第3行：（2017年4月27日第十二届全国人民代表大会常务委员会第二十七次会议修订）",
+      "confidence": 0.75,
+      "source": "rule",
+      "machine_translated": false,
+      "needs_review": false
+    },
+    {
+      "name": "适用范围",
+      "value": "",
+      "evidence": "",
+      "confidence": 0.0,
+      "source": "empty",
+      "machine_translated": false,
+      "needs_review": false
+    },
+    {
+      "name": "引用标准",
+      "value": "",
+      "evidence": "",
+      "confidence": 0.0,
+      "source": "empty",
+      "machine_translated": false,
+      "needs_review": false
+    }
+  ]
+}

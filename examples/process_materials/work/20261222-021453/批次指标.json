@@ -1,0 +1,47 @@
+{
+  "batch_id": "20261222-021453",
+  "generated_at": "2026-12-22T02:14:53+08:00",
+  "rules_hash": "98ced27a458a6e205bdfb8cdb2ed6d7604151434d300437ee8ed07eaee403562",
+  "elapsed_sec": 0.107,
+  "counts": {
+    "需人工复核": 1
+  },
+  "total": 1,
+  "failed": 0,
+  "need_review": 1,
+  "not_passed": 0,
+  "cache_hits": 0,
+  "resumed": 0,
+  "duration_total_sec": 0.094,
+  "duration_avg_sec": 0.094,
+  "ai_chars_sent": 0,
+  "records": [
+    {
+      "original_name": "sample.docx",
+      "title": "中华人民共和国测绘法",
+      "status": "需人工复核",
+      "category": "law",
+      "security": 1,
+      "base_name": "TD112-1-20170427-中华人民共和国测绘法",
+      "duration_sec": 0.094,
+      "timings": {
+        "convert_ms": 24,
+        "analyze_ms": 3,
+        "model_ms": 0,
+        "clean_ms": 47,
+        "validate_ms": 12,
+        "package_ms": 4,
+        "total_ms": 92
+      },
+      "cache_hit": false,
+      "resumed": false,
+      "ai_chars_sent": 0,
+      "failed_findings": 0,
+      "review_findings": 5,
+      "output_dir": "D:\\qx\\examples\\agent_output\\TD112-1-20170427-中华人民共和国测绘法",
+      "audit_dir": "D:\\qx\\examples\\process_materials\\work\\20261222-021453\\jobs\\001-sample\\audit",
+      "zip_path": "",
+      "message": ""
+    }
+  ]
+}

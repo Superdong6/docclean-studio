@@ -1,0 +1,594 @@
+{
+  "batch_id": "20261222-021453",
+  "finished_at": "2026-12-22T02:14:53+08:00",
+  "counts": {
+    "total": 1,
+    "通过": 0,
+    "需人工复核": 1,
+    "未通过": 0,
+    "failed": 0
+  },
+  "output_root": "D:\\qx\\examples\\agent_output",
+  "work_root": "D:\\qx\\examples\\process_materials\\work\\20261222-021453",
+  "interrupted": false,
+  "app_version": "1.0.0",
+  "mineru_uploads": [],
+  "agent": {
+    "review": {
+      "root": "D:\\qx\\examples\\process_materials\\work\\20261222-021453\\review",
+      "index": "D:\\qx\\examples\\process_materials\\work\\20261222-021453\\review\\索引.md",
+      "items": [
+        {
+          "index": 1,
+          "folder": "01-TD112-1-20170427-中华人民共和国测绘法",
+          "original_name": "sample.docx",
+          "title": "中华人民共和国测绘法",
+          "status": "需人工复核",
+          "finding_count": 5,
+          "output_dir": "D:\\qx\\examples\\agent_output\\TD112-1-20170427-中华人民共和国测绘法",
+          "audit_dir": "D:\\qx\\examples\\process_materials\\work\\20261222-021453\\jobs\\001-sample\\audit",
+          "zip_path": ""
+        }
+      ]
+    },
+    "metrics": "D:\\qx\\examples\\process_materials\\work\\20261222-021453\\批次指标.json"
+  },
+  "records": [
+    {
+      "doc_id": "sample",
+      "source_path": "examples\\input\\sample.docx",
+      "original_name": "sample.docx",
+      "suffix": ".docx",
+      "size": 37964,
+      "sha256": "6eadd85da14cbd12b8a2331b99a2051fe9c8d34134e332e007e52a0614913984",
+      "archive_member": "",
+      "category": "law",
+      "confidence": 1.0,
+      "title": "中华人民共和国测绘法",
+      "security": 1,
+      "publish_date": "",
+      "status": "需人工复核",
+      "message": "",
+      "preflight": {
+        "ok": true,
+        "category_guess": "law",
+        "title_guess": "中华人民共和国测绘法",
+        "errors": [],
+        "warnings": [],
+        "info": {
+          "title_match": 0.0,
+          "security": 1,
+          "official_sources": [
+            {
+              "name": "国家法律法规数据库",
+              "url": "https://flk.npc.gov.cn/",
+              "note": "用于人工核验法规现行有效性与修订状态"
+            }
+          ],
+          "has_toc": false
+        },
+        "duplicate_of": "",
+        "status_note": "版本/有效性待核查",
+        "findings": [
+          {
+            "check_id": "NAME-TITLE",
+            "title": "文件名与正文标题一致性",
+            "level": "需人工复核",
+            "message": "文件名“sample.docx”与正文标题“中华人民共和国测绘法”差异较大（相似度 0%）",
+            "file": "",
+            "line": 0,
+            "snippet": "中华人民共和国测绘法",
+            "advice": "确认是否命名错误，或按正文标题重新命名",
+            "auto_fixable": false,
+            "manually_confirmed": false,
+            "finding_id": ""
+          },
+          {
+            "check_id": "VERSION-STATUS",
+            "title": "版本/有效性待核查",
+            "level": "需人工复核",
+            "message": "程序无法判断该文件是否现行有效或已被修订/废止；未经官方来源核验前一律标记为“待核查”",
+            "file": "",
+            "line": null,
+            "snippet": "",
+            "advice": "请到国家法律法规数据库 https://flk.npc.gov.cn/人工核验",
+            "auto_fixable": false,
+            "manually_confirmed": false,
+            "finding_id": ""
+          }
+        ]
+      },
+      "metadata": {
+        "category": "law",
+        "template_key": "law",
+        "fields": [
+          {
+            "name": "中文名称",
+            "value": "中华人民共和国测绘法",
+            "evidence": "第1行：# 中华人民共和国测绘法",
+            "confidence": 0.9,
+            "source": "rule",
+            "machine_translated": false,
+            "needs_review": false
+          },
+          {
+            "name": "英文名称",
+            "value": "",
+            "evidence": "",
+            "confidence": 0.0,
+            "source": "empty",
+            "machine_translated": false,
+            "needs_review": true
+          },
+          {
+            "name": "发布日期",
+            "value": "2017-04-27",
+            "evidence": "第5行：发布日期：2017年4月27日",
+            "confidence": 0.9,
+            "source": "rule",
+            "machine_translated": false,
+            "needs_review": false
+          },
+          {
+            "name": "实施日期",
+            "value": "",
+            "evidence": "",
+            "confidence": 0.0,
+            "source": "empty",
+            "machine_translated": false,
+            "needs_review": false
+          },
+          {
+            "name": "发布单位",
+            "value": "全国人民代表大会常务委员会",
+            "evidence": "第7行：发布单位：全国人民代表大会常务委员会",
+            "confidence": 0.9,
+            "source": "rule",
+            "machine_translated": false,
+            "needs_review": false
+          },
+          {
+            "name": "修订状态",
+            "value": "2017-04-27 修订",
+            "evidence": "第3行：（2017年4月27日第十二届全国人民代表大会常务委员会第二十七次会议修订）",
+            "confidence": 0.75,
+            "source": "rule",
+            "machine_translated": false,
+            "needs_review": false
+          },
+          {
+            "name": "适用范围",
+            "value": "",
+            "evidence": "",
+            "confidence": 0.0,
+            "source": "empty",
+            "machine_translated": false,
+            "needs_review": false
+          },
+          {
+            "name": "引用标准",
+            "value": "",
+            "evidence": "",
+            "confidence": 0.0,
+            "source": "empty",
+            "machine_translated": false,
+            "needs_review": false
+          }
+        ]
+      },
+      "raw_markdown": "# 中华人民共和国测绘法\n\n（2017年4月27日第十二届全国人民代表大会常务委员会第二十七次会议修订）\n\n发布日期：2017年4月27日\n\n发布单位：全国人民代表大会常务委员会\n\n# 第一章 总则\n\n## 第一条\n\n为了加强测绘管理，促进测绘事业发展，保障测绘事业为经济建设、国防建设和社会发展服务，制定本法。\n\n## 第二条\n\n在中华人民共和国领域和中华人民共和国管辖的其他海域从事测绘活动，应当遵守本法。\n\n# 第二章 测绘基准\n\n国家设立和采用全国统一的大地基准、高程基准、深度基准和重力基准。\n\n<table>\n  <caption>表1 测绘基准一览表</caption>\n  <thead>\n    <tr>\n      <th>基准名称</th>\n      <th>用途</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>大地基准</td>\n      <td>定位</td>\n    </tr>\n    <tr>\n      <td>高程基准</td>\n      <td>高程</td>\n    </tr>\n  </tbody>\n</table>\n\n图1 测绘示意图\n\n![图1](images/sample-图1.png)\n\n常见符号：± ≤ ≥ ∑ ∫ α β，藏文：ཀྲུང་གོ\n",
+      "cleaned_markdown": "中文名称：中华人民共和国测绘法  \n英文名称：  \n发布日期：2017-04-27  \n实施日期：  \n发布单位：全国人民代表大会常务委员会  \n修订状态：2017-04-27 修订  \n适用范围：  \n引用标准：\n\n**修订情况**  \n（2017年4月27日第十二届全国人民代表大会常务委员会第二十七次会议修订）  \n发布日期：2017年4月27日  \n\n# 第一章 总则\n**总则**  \n## 第一条\n**立法目的**  \n为了加强测绘管理，促进测绘事业发展，保障测绘事业为经济建设、国防建设和社会发展服务，制定本法。  \n\n## 第二条\n**适用范围**  \n在中华人民共和国领域和中华人民共和国管辖的其他海域从事测绘活动，应当遵守本法。  \n\n# 第二章 测绘基准\n**测绘基准**  \n国家设立和采用全国统一的大地基准、高程基准、深度基准和重力基准。  \n\n**测绘基准一览表**  \n<table>\n<caption>表1 测绘基准一览表</caption>\n<thead>\n<tr>\n<th>基准名称</th>\n<th>用途</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>大地基准</td>\n<td>定位</td>\n</tr>\n<tr>\n<td>高程基准</td>\n<td>高程</td>\n</tr>\n</tbody>\n</table>\n\n**测绘示意图**  \n![图1 测绘示意图](images/中华人民共和国测绘法-图1.jpg)\n\n常见符号：± ≤ ≥ ∑ ∫ α β，藏文：ཀྲུང་གོ\n",
+      "images": [
+        {
+          "source": "D:\\qx\\examples\\process_materials\\work\\20261222-021453\\jobs\\001-sample\\images\\sample-图1.png",
+          "stored": "D:\\qx\\examples\\process_materials\\work\\20261222-021453\\jobs\\001-sample\\images\\中华人民共和国测绘法-图1.jpg",
+          "relative": "images/中华人民共和国测绘法-图1.jpg",
+          "caption": "图1 测绘示意图",
+          "kind": "figure",
+          "note": ""
+        }
+      ],
+      "findings": [
+        {
+          "check_id": "NAME-TITLE",
+          "title": "文件名与正文标题一致性",
+          "level": "需人工复核",
+          "message": "文件名“sample.docx”与正文标题“中华人民共和国测绘法”差异较大（相似度 0%）",
+          "file": "",
+          "line": 0,
+          "snippet": "中华人民共和国测绘法",
+          "advice": "确认是否命名错误，或按正文标题重新命名",
+          "auto_fixable": false,
+          "manually_confirmed": false,
+          "finding_id": ""
+        },
+        {
+          "check_id": "VERSION-STATUS",
+          "title": "版本/有效性待核查",
+          "level": "需人工复核",
+          "message": "程序无法判断该文件是否现行有效或已被修订/废止；未经官方来源核验前一律标记为“待核查”",
+          "file": "",
+          "line": null,
+          "snippet": "",
+          "advice": "请到国家法律法规数据库 https://flk.npc.gov.cn/人工核验",
+          "auto_fixable": false,
+          "manually_confirmed": false,
+          "finding_id": ""
+        },
+        {
+          "check_id": "03-meta",
+          "title": "元数据需复核",
+          "level": "需人工复核",
+          "message": "实施日期：字段为空，原文未提供或未识别",
+          "file": "中华人民共和国测绘法",
+          "line": 4,
+          "snippet": "",
+          "advice": "在元数据编辑器补充或确认",
+          "auto_fixable": false,
+          "manually_confirmed": false,
+          "finding_id": ""
+        },
+        {
+          "check_id": "03-meta",
+          "title": "元数据需复核",
+          "level": "需人工复核",
+          "message": "适用范围：字段为空，原文未提供或未识别",
+          "file": "中华人民共和国测绘法",
+          "line": 7,
+          "snippet": "",
+          "advice": "在元数据编辑器补充或确认",
+          "auto_fixable": false,
+          "manually_confirmed": false,
+          "finding_id": ""
+        },
+        {
+          "check_id": "03-meta",
+          "title": "元数据需复核",
+          "level": "需人工复核",
+          "message": "引用标准：字段为空，原文未提供或未识别",
+          "file": "中华人民共和国测绘法",
+          "line": 8,
+          "snippet": "",
+          "advice": "在元数据编辑器补充或确认",
+          "auto_fixable": false,
+          "manually_confirmed": false,
+          "finding_id": ""
+        }
+      ],
+      "summary": {
+        "counts": {
+          "通过": 0,
+          "需人工复核": 5,
+          "未通过": 0
+        },
+        "status": "需人工复核",
+        "checked_scope": [
+          "文件可打开/转换完整性/乱码/重复/缺页",
+          "原文条目双向查漏（条文/编号）",
+          "独立原件核对（PDF 文本层 / DOCX 原生段落与表格）",
+          "文档名称与正文标题/类别/版本一致性",
+          "元数据字段/顺序/完整性/证据",
+          "目次是否被改动、正文与目次差异",
+          "标题层级/编号格式/编号连续性",
+          "段落长度/语义分段/列表与表格独立性",
+          "关键词覆盖/编号/位置/空行/重复",
+          "表格 HTML 结构/合并单元格/行列",
+          "公式格式与无法确认的符号",
+          "图片命名/相对链接/images 目录/孤立图片",
+          "超链接清理（保留图片链接）",
+          "成果目录结构：清洗MD/原始文件/images（过程资料另存）"
+        ],
+        "unverifiable": [
+          "版本/有效性待核查",
+          "独立核对覆盖：2/2 个条号、1 个表格；未列出的条内差异仍需人工复核。",
+          "原文未检测到目次，未自动生成目录",
+          "共 1 个表格的内容与源文档逐格对照需人工抽检"
+        ],
+        "findings": [
+          {
+            "check_id": "NAME-TITLE",
+            "title": "文件名与正文标题一致性",
+            "level": "需人工复核",
+            "message": "文件名“sample.docx”与正文标题“中华人民共和国测绘法”差异较大（相似度 0%）",
+            "file": "",
+            "line": 0,
+            "snippet": "中华人民共和国测绘法",
+            "advice": "确认是否命名错误，或按正文标题重新命名",
+            "auto_fixable": false,
+            "manually_confirmed": false,
+            "finding_id": ""
+          },
+          {
+            "check_id": "VERSION-STATUS",
+            "title": "版本/有效性待核查",
+            "level": "需人工复核",
+            "message": "程序无法判断该文件是否现行有效或已被修订/废止；未经官方来源核验前一律标记为“待核查”",
+            "file": "",
+            "line": null,
+            "snippet": "",
+            "advice": "请到国家法律法规数据库 https://flk.npc.gov.cn/人工核验",
+            "auto_fixable": false,
+            "manually_confirmed": false,
+            "finding_id": ""
+          },
+          {
+            "check_id": "03-meta",
+            "title": "元数据需复核",
+            "level": "需人工复核",
+            "message": "实施日期：字段为空，原文未提供或未识别",
+            "file": "中华人民共和国测绘法",
+            "line": 4,
+            "snippet": "",
+            "advice": "在元数据编辑器补充或确认",
+            "auto_fixable": false,
+            "manually_confirmed": false,
+            "finding_id": ""
+          },
+          {
+            "check_id": "03-meta",
+            "title": "元数据需复核",
+            "level": "需人工复核",
+            "message": "适用范围：字段为空，原文未提供或未识别",
+            "file": "中华人民共和国测绘法",
+            "line": 7,
+            "snippet": "",
+            "advice": "在元数据编辑器补充或确认",
+            "auto_fixable": false,
+            "manually_confirmed": false,
+            "finding_id": ""
+          },
+          {
+            "check_id": "03-meta",
+            "title": "元数据需复核",
+            "level": "需人工复核",
+            "message": "引用标准：字段为空，原文未提供或未识别",
+            "file": "中华人民共和国测绘法",
+            "line": 8,
+            "snippet": "",
+            "advice": "在元数据编辑器补充或确认",
+            "auto_fixable": false,
+            "manually_confirmed": false,
+            "finding_id": ""
+          }
+        ],
+        "started": "",
+        "zip_path": "",
+        "files": [
+          "D:\\qx\\examples\\agent_output\\TD112-1-20170427-中华人民共和国测绘法\\TD112-1-20170427-中华人民共和国测绘法.md",
+          "D:\\qx\\examples\\agent_output\\TD112-1-20170427-中华人民共和国测绘法\\TD112-1-20170427-中华人民共和国测绘法.docx",
+          "D:\\qx\\examples\\agent_output\\TD112-1-20170427-中华人民共和国测绘法\\images\\中华人民共和国测绘法-图1.jpg"
+        ]
+      },
+      "output_dir": "D:\\qx\\examples\\agent_output\\TD112-1-20170427-中华人民共和国测绘法",
+      "audit_dir": "D:\\qx\\examples\\process_materials\\work\\20261222-021453\\jobs\\001-sample\\audit",
+      "base_name": "TD112-1-20170427-中华人民共和国测绘法",
+      "cloud_uploads": [],
+      "repair_log": [
+        {
+          "line": 24,
+          "action": "空白规范化",
+          "before": "<caption>表1 测绘基准一览表</caption>",
+          "after": "<caption>表1 测绘基准一览表</caption>",
+          "reason": "合并多余空格并去除零宽字符"
+        },
+        {
+          "line": 25,
+          "action": "空白规范化",
+          "before": "<thead>",
+          "after": "<thead>",
+          "reason": "合并多余空格并去除零宽字符"
+        },
+        {
+          "line": 26,
+          "action": "空白规范化",
+          "before": "<tr>",
+          "after": "<tr>",
+          "reason": "合并多余空格并去除零宽字符"
+        },
+        {
+          "line": 27,
+          "action": "空白规范化",
+          "before": "<th>基准名称</th>",
+          "after": "<th>基准名称</th>",
+          "reason": "合并多余空格并去除零宽字符"
+        },
+        {
+          "line": 28,
+          "action": "空白规范化",
+          "before": "<th>用途</th>",
+          "after": "<th>用途</th>",
+          "reason": "合并多余空格并去除零宽字符"
+        },
+        {
+          "line": 29,
+          "action": "空白规范化",
+          "before": "</tr>",
+          "after": "</tr>",
+          "reason": "合并多余空格并去除零宽字符"
+        },
+        {
+          "line": 30,
+          "action": "空白规范化",
+          "before": "</thead>",
+          "after": "</thead>",
+          "reason": "合并多余空格并去除零宽字符"
+        },
+        {
+          "line": 31,
+          "action": "空白规范化",
+          "before": "<tbody>",
+          "after": "<tbody>",
+          "reason": "合并多余空格并去除零宽字符"
+        },
+        {
+          "line": 32,
+          "action": "空白规范化",
+          "before": "<tr>",
+          "after": "<tr>",
+          "reason": "合并多余空格并去除零宽字符"
+        },
+        {
+          "line": 33,
+          "action": "空白规范化",
+          "before": "<td>大地基准</td>",
+          "after": "<td>大地基准</td>",
+          "reason": "合并多余空格并去除零宽字符"
+        },
+        {
+          "line": 34,
+          "action": "空白规范化",
+          "before": "<td>定位</td>",
+          "after": "<td>定位</td>",
+          "reason": "合并多余空格并去除零宽字符"
+        },
+        {
+          "line": 35,
+          "action": "空白规范化",
+          "before": "</tr>",
+          "after": "</tr>",
+          "reason": "合并多余空格并去除零宽字符"
+        },
+        {
+          "line": 36,
+          "action": "空白规范化",
+          "before": "<tr>",
+          "after": "<tr>",
+          "reason": "合并多余空格并去除零宽字符"
+        },
+        {
+          "line": 37,
+          "action": "空白规范化",
+          "before": "<td>高程基准</td>",
+          "after": "<td>高程基准</td>",
+          "reason": "合并多余空格并去除零宽字符"
+        },
+        {
+          "line": 38,
+          "action": "空白规范化",
+          "before": "<td>高程</td>",
+          "after": "<td>高程</td>",
+          "reason": "合并多余空格并去除零宽字符"
+        },
+        {
+          "line": 39,
+          "action": "空白规范化",
+          "before": "</tr>",
+          "after": "</tr>",
+          "reason": "合并多余空格并去除零宽字符"
+        },
+        {
+          "line": 40,
+          "action": "空白规范化",
+          "before": "</tbody>",
+          "after": "</tbody>",
+          "reason": "合并多余空格并去除零宽字符"
+        },
+        {
+          "line": 5,
+          "action": "合并段落碎片",
+          "before": "（2017年4月27日第十二届全国人民代表大会常务委员会第二十七次会议修订）\n发布日期：2017年4月27日",
+          "after": "（2017年4月27日第十二届全国人民代表大会常务委员会第二十七次会议修订）\n发布日期：2017年4月27日",
+          "reason": "OCR 将同一句话拆成多个段落；按缺句末标点边界合并，未改写文字"
+        },
+        {
+          "line": 45,
+          "action": "图名并入图片说明",
+          "before": "图1 测绘示意图",
+          "after": "",
+          "reason": "图号图名作为图片替代文本，避免正文重复"
+        },
+        {
+          "line": 1,
+          "action": "移除正文重复标题",
+          "before": "中华人民共和国测绘法",
+          "after": "",
+          "reason": "标题已进入元数据区，正文不再重复"
+        },
+        {
+          "line": 7,
+          "action": "封面字段并入元数据",
+          "before": "发布单位：全国人民代表大会常务委员会",
+          "after": "",
+          "reason": "该字段已进入元数据区，正文不再重复"
+        },
+        {
+          "line": 45,
+          "action": "图片转为 JPG",
+          "before": "sample-图1.png",
+          "after": "中华人民共和国测绘法-图1.jpg",
+          "reason": "非文字插图按规范保留为 JPG"
+        }
+      ],
+      "keyword_index": [
+        {
+          "keyword": "修订情况",
+          "line_hint": 3,
+          "source": "front",
+          "heading": "",
+          "confidence": 0.7
+        },
+        {
+          "keyword": "总则",
+          "line_hint": 9,
+          "source": "heading",
+          "heading": "",
+          "confidence": 0.7
+        },
+        {
+          "keyword": "立法目的",
+          "line_hint": 13,
+          "source": "local",
+          "heading": "",
+          "confidence": 0.7
+        },
+        {
+          "keyword": "适用范围",
+          "line_hint": 17,
+          "source": "local",
+          "heading": "",
+          "confidence": 0.7
+        },
+        {
+          "keyword": "测绘基准",
+          "line_hint": 19,
+          "source": "heading",
+          "heading": "",
+          "confidence": 0.7
+        },
+        {
+          "keyword": "测绘基准一览表",
+          "line_hint": 23,
+          "source": "media",
+          "heading": "",
+          "confidence": 0.7
+        },
+        {
+          "keyword": "测绘示意图",
+          "line_hint": 45,
+          "source": "media",
+          "heading": "",
+          "confidence": 0.7
+        }
+      ],
+      "ai_usage": [],
+      "web_cleanup": {
+        "detected": false,
+        "signals": [],
+        "removed": [],
+        "metadata": {}
+      },
+      "cache_hit": false,
+      "duration_sec": 0.094,
+      "timings": {
+        "convert_ms": 24,
+        "analyze_ms": 3,
+        "model_ms": 0,
+        "clean_ms": 47,
+        "validate_ms": 12,
+        "package_ms": 4,
+        "total_ms": 92
+      },
+      "resumed": false
+    }
+  ]
+}

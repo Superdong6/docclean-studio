@@ -1,0 +1,72 @@
+name: Windows release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12 x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r requirements-dev.txt
+      - name: Byte-compile
+        run: python -m compileall -q docclean tests docs/build_manual.py run_app.py
+      - name: Run automated tests
+        run: python -m pytest -q -o addopts=
+      - name: Build onedir EXE (PyInstaller)
+        shell: powershell
+        run: |
+          .\packaging\build_exe.ps1 -Python python -SkipInstall
+      - name: Create download ZIP and checksum
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $folder = Join-Path (Get-Location) 'dist\DocCleanStudio'
+          $zip = Join-Path (Get-Location) 'dist\DocCleanStudio-windows-x64.zip'
+          if (-not (Test-Path -LiteralPath (Join-Path $folder 'DocCleanStudio.exe'))) { throw "EXE was not built" }
+          if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
+          Compress-Archive -Path $folder -DestinationPath $zip -CompressionLevel Optimal
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  DocCleanStudio-windows-x64.zip" | Set-Content -LiteralPath 'dist\SHA256SUMS.txt' -Encoding ascii
+          Get-Content -LiteralPath 'dist\SHA256SUMS.txt'
+      - name: Store workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DocCleanStudio-windows-x64
+          path: |
+            dist/DocCleanStudio-windows-x64.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish GitHub Release for v* tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/DocCleanStudio-windows-x64.zip
+            dist/SHA256SUMS.txt
