@@ -8,6 +8,9 @@
 - 所有者：[Superdong6](https://github.com/Superdong6)；首次公开提交：`720f374`（Initial public release of DocCleanStudio）
 - Actions：[CI](https://github.com/Superdong6/docclean-studio/actions/workflows/ci.yml) 在 Windows runner 上跑完整 pytest；[Windows release](https://github.com/Superdong6/docclean-studio/actions/workflows/release-windows.yml) 在 `v*` 标签构建 onedir EXE 并上传 GitHub Release。发布与下载链接以 [Releases](https://github.com/Superdong6/docclean-studio/releases) 页面为准。
 - 已设置英文 About 简介与 12 个 Topics；MIT License。GitHub Pages 未单独启用，离线操作手册是仓库内的 `docs/操作手册.html`，也可下载后用浏览器打开。
+- 实际验证（2026-12-22）：[CI run 51000384958](https://github.com/Superdong6/docclean-studio/actions/runs/51000384958) 为 **success，239 passed in 14.30 s**（Windows runner 可写项目外临时目录，本地跳过的 2 项也会运行）；第一次 CI 暴露并修复了 `tests/test_external_output_dir.py` 中只在该 runner 上运行的原件文件名断言（按 `base_name` 改名），修复在 `cbd48de`，之后 CI 绿色。
+- [v1.0.0 Windows Release](https://github.com/Superdong6/docclean-studio/releases/tag/v1.0.0) 已发布（[release run 51000713306](https://github.com/Superdong6/docclean-studio/actions/runs/51000713306) 成功，3m52s）：`DocCleanStudio-windows-x64.zip` 88,140,371 B / SHA-256 `49b3b01813d727a9f38771110a1b0b9a89708e6971b9b8abe1acffabe4906f34`；`SHA256SUMS.txt` 98 B。已匿名下载两件、核对 SHA-256、校验 ZIP（1,147 条目，唯一顶层 `DocCleanStudio/`，testzip 无错误），解压 EXE 的 `--help` 与 `doctor` 均退出 0。
+- 当前本机测试是 **237 passed, 2 skipped, 10.13 s**；差异来自上述 2 个需要真实写项目外目录的测试只在 runner 上运行。真实 MinerU/DeepSeek/本地千问的联网质量仍需各自配置后验收，CI 的模型/MinerU 调用均为本地 fake/模拟 HTTP。
 
 ## 1. 建议的仓库基本资料
 

@@ -4,7 +4,7 @@ A Windows desktop workbench for **batch conversion, rule-based cleaning, human r
 
 [![Windows CI](https://github.com/Superdong6/docclean-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Superdong6/docclean-studio/actions/workflows/ci.yml) [![GitHub release](https://img.shields.io/github/v/release/Superdong6/docclean-studio)](https://github.com/Superdong6/docclean-studio/releases) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-> **Public release:** [Repository](https://github.com/Superdong6/docclean-studio) · [Windows Releases](https://github.com/Superdong6/docclean-studio/releases) · [Deployment guide (Chinese)](docs/部署与发布.md) · [MIT License](LICENSE).
+> **Public release:** [Repository](https://github.com/Superdong6/docclean-studio) · [Windows Releases](https://github.com/Superdong6/docclean-studio/releases) · [Deployment guide (Chinese)](docs/部署与发布.md) · [MIT License](LICENSE). [v1.0.0](https://github.com/Superdong6/docclean-studio/releases/tag/v1.0.0) is published: GitHub Actions CI reports 239 passed; the downloaded release asset passed anonymous download, SHA-256, ZIP and EXE `--help`/`doctor` checks (the local suite reports 237 passed, 2 skipped).
 
 [中文说明](README.md) · [中文图文操作手册](docs/操作手册.md) · [处理流程说明](docs/处理流程说明.md) · [GitHub publishing notes](docs/GitHub发布说明.md) · [Deployment and releases (Chinese)](docs/部署与发布.md)
 

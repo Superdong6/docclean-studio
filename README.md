@@ -10,7 +10,7 @@
 
 > **可切换的模型/解析服务（2026-12-22）**：设置页除 DeepSeek 官方 API 外，还可选择 **本地/内网 OpenAI 兼容千问**；MinerU 可选官方精准解析 API（默认）、**本地/内网 HTTP MinerU**（同事网页版的 `/v1/tasks` 调用方式，兼容旧 `/tasks`）或本机 CLI。英文说明见 [README.en.md](README.en.md)；GitHub 的仓库简介、Topics 和发布检查见 [docs/GitHub发布说明.md](docs/GitHub发布说明.md)。
 
-> **公开、可下载、可部署**：公开仓库 [Superdong6/docclean-studio](https://github.com/Superdong6/docclean-studio)，[Releases 下载](https://github.com/Superdong6/docclean-studio/releases)，[MIT License](LICENSE)。请从 Releases 下载 Windows x64 目录版 ZIP，或克隆源码后按 [部署与发布说明](docs/部署与发布.md) 使用 `run.bat`。`.github/workflows/ci.yml` 在 push/PR 时运行 Windows 测试；推送 `v*` 标签时 `release-windows.yml` 在干净的 Windows runner 上重建并校验 EXE、生成 SHA-256 并发布 Release。仓库内旧 `dist/` 不是最新版本；本地最新源码仍用 `run.bat` 运行。
+> **公开、可下载、可部署**：公开仓库 [Superdong6/docclean-studio](https://github.com/Superdong6/docclean-studio)，[Releases 下载](https://github.com/Superdong6/docclean-studio/releases)，[MIT License](LICENSE)。[v1.0.0](https://github.com/Superdong6/docclean-studio/releases/tag/v1.0.0) 已发布：Windows CI 239 passed（本机 237 passed, 2 skipped），Release ZIP 已匿名下载并校验 SHA-256，解压后 EXE `--help`/`doctor` 通过。请从 Releases 下载 Windows x64 目录版 ZIP，或克隆源码后按 [部署与发布说明](docs/部署与发布.md) 使用 `run.bat`。`.github/workflows/ci.yml` 在 push/PR 时运行 Windows 测试；推送 `v*` 标签时 `release-windows.yml` 在干净的 Windows runner 上重建并校验 EXE、生成 SHA-256 并发布 Release。仓库内旧 `dist/` 不是最新版本；本地最新源码仍用 `run.bat` 运行。
 
 ---
 
