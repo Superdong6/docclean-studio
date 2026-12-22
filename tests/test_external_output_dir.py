@@ -116,7 +116,7 @@ def test_batch_writes_folder_outside_project_and_uses_absolute_output_root(sampl
         assert (Path(result.work_root) / "batch.json").is_file()
         assert {p.name for p in folder.iterdir()} == {
             Path(result.records[0].base_name).with_suffix(".md").name,
-            sample_docx.name, "images"}
+            Path(result.records[0].base_name).with_suffix(sample_docx.suffix).name, "images"}
         assert not list(out.glob("*.zip")), "默认成果应为文件夹，不自动压缩"
     finally:
         shutil.rmtree(out, ignore_errors=True)

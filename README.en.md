@@ -2,6 +2,10 @@
 
 A Windows desktop workbench for **batch conversion, rule-based cleaning, human review, and auditable quality checks** of Word, PDF, and plain-text documents. It is built with Python and PySide6 and produces clean Markdown folders ready for a knowledge base.
 
+[![Windows CI](https://github.com/Superdong6/docclean-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Superdong6/docclean-studio/actions/workflows/ci.yml) [![GitHub release](https://img.shields.io/github/v/release/Superdong6/docclean-studio)](https://github.com/Superdong6/docclean-studio/releases) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+> **Public release:** [Repository](https://github.com/Superdong6/docclean-studio) · [Windows Releases](https://github.com/Superdong6/docclean-studio/releases) · [Deployment guide (Chinese)](docs/部署与发布.md) · [MIT License](LICENSE).
+
 [中文说明](README.md) · [中文图文操作手册](docs/操作手册.md) · [处理流程说明](docs/处理流程说明.md) · [GitHub publishing notes](docs/GitHub发布说明.md) · [Deployment and releases (Chinese)](docs/部署与发布.md)
 
 > **Status: 2026-12-22.** The current source can switch between DeepSeek and an OpenAI-compatible local Qwen endpoint, and between official MinerU and a local/intranet HTTP MinerU service. It also supports the local MinerU CLI and built-in DOCX/TXT parsing in explicit local mode. Automated suite: **237 passed, 2 skipped** (10.13 s in the development environment). The old folder under `dist/` is from an earlier build and is not the latest source; run the project with `run.bat`.

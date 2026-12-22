@@ -1,6 +1,13 @@
 # GitHub 发布说明 / GitHub publishing notes
 
-本文准备 DocClean Studio 的公开仓库介绍、About 文案、Topics、上传前检查与发布命令。项目已选定 **MIT License**，面向公众公开并允许下载、部署与二次修改；请只提交程序源代码和公开文档。
+本文记录 DocClean Studio 的公开仓库介绍、About 文案、Topics、上传前检查与发布命令。项目已选定 **MIT License**，面向公众公开并允许下载、部署与二次修改；请只提交程序源代码和公开文档。
+
+## 当前公开状态（2026-12-22）
+
+- 公开仓库：<https://github.com/Superdong6/docclean-studio>（Public，默认分支 `main`）
+- 所有者：[Superdong6](https://github.com/Superdong6)；首次公开提交：`720f374`（Initial public release of DocCleanStudio）
+- Actions：[CI](https://github.com/Superdong6/docclean-studio/actions/workflows/ci.yml) 在 Windows runner 上跑完整 pytest；[Windows release](https://github.com/Superdong6/docclean-studio/actions/workflows/release-windows.yml) 在 `v*` 标签构建 onedir EXE 并上传 GitHub Release。发布与下载链接以 [Releases](https://github.com/Superdong6/docclean-studio/releases) 页面为准。
+- 已设置英文 About 简介与 12 个 Topics；MIT License。GitHub Pages 未单独启用，离线操作手册是仓库内的 `docs/操作手册.html`，也可下载后用浏览器打开。
 
 ## 1. 建议的仓库基本资料
 
@@ -83,7 +90,7 @@ git commit -m "Initial public release: DocClean Studio 1.0.0"
 gh repo create docclean-studio --public --source=. --remote=origin --push --description "A Windows desktop workbench for batch Word/PDF to Markdown cleaning and quality review"
 ```
 
-也可以在 GitHub 网页新建空公开仓库，再 `git remote add origin https://github.com/<owner>/docclean-studio.git` 和 `git push -u origin main`。
+也可以在 GitHub 网页新建空公开仓库，再 `git remote add origin https://github.com/Superdong6/docclean-studio.git` 和 `git push -u origin main`。
 2. 打开仓库 Settings → About，粘贴上面的中文/英文简介与 Topics；Visibility 确认为 Public。
 3. `push` 到 `main` 会触发 `.github/workflows/ci.yml`：在干净的 `windows-latest` runner 上执行 compileall 与完整 pytest。先确认 CI 绿色。
 4. 发布下载版：推送版本标签（例如 `git tag -a v1.0.0 -m "DocClean Studio 1.0.0"` 后 `git push origin v1.0.0`）。`.github/workflows/release-windows.yml` 会先测试，再重建 onedir EXE，生成 `DocCleanStudio-windows-x64.zip` 与 `SHA256SUMS.txt`，并发布到该标签的 GitHub Release。也可在 Actions 页面手动触发 workflow_dispatch 得到 artifact（不会发布 Release）。

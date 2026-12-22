@@ -1,5 +1,7 @@
 # 文档净化工作台（DocClean Studio）
 
+[![Windows CI](https://github.com/Superdong6/docclean-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Superdong6/docclean-studio/actions/workflows/ci.yml) [![GitHub release](https://img.shields.io/github/v/release/Superdong6/docclean-studio)](https://github.com/Superdong6/docclean-studio/releases) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 面向 Windows 的本地批量文档处理桌面程序：把 **DOC / DOCX / PDF / TXT / ZIP** 转换为 Markdown，按文档类别规则清洗元数据、标题、段落、关键词、表格和图片，自动质检并生成可定位到文件和行号的报告；成果直接写入只含清洗 MD、原始文件、images 目录的成果文件夹；质检报告、清洗记录等过程资料移出成果夹、另存可查；默认不再自动生成 ZIP。
 
 > 本程序是**规则清洗与质检工具**，不是“全自动出版系统”。它不会改写法律条文、不会补造原文、不会声称成果与原文完全一致。OCR、表格合并、公式语义、版本有效性等必须由人工复核。
@@ -8,7 +10,7 @@
 
 > **可切换的模型/解析服务（2026-12-22）**：设置页除 DeepSeek 官方 API 外，还可选择 **本地/内网 OpenAI 兼容千问**；MinerU 可选官方精准解析 API（默认）、**本地/内网 HTTP MinerU**（同事网页版的 `/v1/tasks` 调用方式，兼容旧 `/tasks`）或本机 CLI。英文说明见 [README.en.md](README.en.md)；GitHub 的仓库简介、Topics 和发布检查见 [docs/GitHub发布说明.md](docs/GitHub发布说明.md)。
 
-> **公开、可下载、可部署**：本项目以 [MIT License](LICENSE) 开源。请在仓库 **Releases** 下载 Windows x64 目录版 ZIP，或克隆源码后按 [部署与发布说明](docs/部署与发布.md) 使用 `run.bat`。`.github/workflows/ci.yml` 在 push/PR 时运行 Windows 测试；推送 `v*` 标签时 `release-windows.yml` 在干净的 Windows runner 上重建并校验 EXE、生成 SHA-256 并发布 Release。仓库内旧 `dist/` 不是最新版本；本地最新源码仍用 `run.bat` 运行。
+> **公开、可下载、可部署**：公开仓库 [Superdong6/docclean-studio](https://github.com/Superdong6/docclean-studio)，[Releases 下载](https://github.com/Superdong6/docclean-studio/releases)，[MIT License](LICENSE)。请从 Releases 下载 Windows x64 目录版 ZIP，或克隆源码后按 [部署与发布说明](docs/部署与发布.md) 使用 `run.bat`。`.github/workflows/ci.yml` 在 push/PR 时运行 Windows 测试；推送 `v*` 标签时 `release-windows.yml` 在干净的 Windows runner 上重建并校验 EXE、生成 SHA-256 并发布 Release。仓库内旧 `dist/` 不是最新版本；本地最新源码仍用 `run.bat` 运行。
 
 ---
 
