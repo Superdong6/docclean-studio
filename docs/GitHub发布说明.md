@@ -8,7 +8,7 @@
 - 文件：`run_web.bat`、`run_web.py`、`docclean/web/`、`requirements-web.txt`、`requirements-web-dev.txt`、`Dockerfile`、`.dockerignore`、`docs/Web使用与Linux部署.md` 及 `docs/images/web/` 六张真实浏览器截图。Linux 运行不装 PySide6。
 - 新工作流 `test-linux-web` 与现有 `test-windows` 并行：Ubuntu 上安装仅 Web 依赖，跑 11 个 Web API/入口测试，再真实 `docker build` 和运行容器 `/api/health`+静态页 smoke。本机 260 passed, 2 skipped, 10.07 s；本机未装 Docker，容器构建由 runner 实测；真实内网 Qwen/MinerU 仍需用户配置后验证。
 - 发布安全：`Dockerfile` 非 root（UID 10001）；上传默认上限 512 MB；同源检查、CSP、路径越界拒绝；配置/任务数据在挂载卷 `/data`，不入库；Web 设置页不收 API Key，用服务环境变量（`DEEPSEEK_API_KEY`/`MINERU_API_TOKEN`，千问可选 `DOCCLEAN_API_KEY`），Linux 不用 Windows DPAPI；guard/security>1 的逐文件远程批准仍生效。
-- **旧 v1.0.0 Release/资产和本机旧 dist 不含 Web 版、2026-12-29 的默认公开/模板尾/guard/中文序号修正。** 本轮遵循不重建本地 EXE 的约定；等新的 Actions 绿色后再决定是否打新版本标签。Web 部署以 `main` 源码 + 新依赖安装说明为准。
+- **旧 v1.0.0 Release/资产和本机旧 dist 不含 Web 版、2026-12-29 的默认公开/模板尾/guard/中文序号修正。** 本轮遵循不重建本地 EXE 的约定。最新 `main` 的 [CI run 52574505503](https://github.com/Superdong6/docclean-studio/actions/runs/52574505503) 已 **success**（commit `e9c1dd4`）：Windows job 为 262 passed；Linux Web job 为 11 passed，Docker 构建与容器 smoke 也通过。是否打新版本标签尚未执行；Web 部署以 `main` 源码 + 新依赖安装说明为准。
 
 ## 历史公开状态（2026-12-22）
 

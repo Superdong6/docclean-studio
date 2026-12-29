@@ -242,5 +242,5 @@ Base URL 为 `http://127.0.0.1:8765`。核心路由：
 - 本机完整 pytest（Windows，2026-12-30）：**260 passed, 2 skipped**。两个 skip 是当前低完整性进程不能真实写项目外目录的路径测试；其余（含 11 个 Web 测试）通过。
 - `tests/test_web_app.py` 覆盖 FastAPI 安全、上传与草稿预检、队列、取消、三列预览、MD/元数据/关键词保存重检、确认、过程资料/图片/原件/ZIP 下载、ZIP 只含成果、路径越界、逐文件远程批准、设置 provider 不互相污染 URL、密钥不进响应、失败/非法 JSON 等；`tests/test_web_entry.py` 覆盖启动参数/环境、uvicorn 工厂参数与 `python -m docclean.web --help`。
 - 真实浏览器（Microsoft Edge headless，1600×1100，`--no-sandbox` 仅用于该沙箱验证环境）对离线示例 DOCX 完整走通：上传预检→创建→进度日志→三列预览→编辑并实时预览→保存→元数据→关键词→人工确认→重新质检→图片/资料→切回任务列表。结果：初始 5 条需人工复核；填写适用范围后原文为空的“字段为空”finding 被解决，降至 4 条，**没有出现“缺少原文证据/无证据来源”假阳性**。这是真实 HTTP + 浏览器 DOM 的验证，不含远程模型调用。
-- CI 新增 Ubuntu Linux job：不装 PySide6，跑 Web 测试、构建 Docker 镜像，并用容器 `/api/health` 和首页探测做冒烟；Windows job 继续跑全量测试和旧的 EXE 发布流程。
+- CI 实测（2026-12-30，[run 52574505503](https://github.com/Superdong6/docclean-studio/actions/runs/52574505503)，提交 `e9c1dd4`）：Linux Web-only job（不装 PySide6）**11 passed in 1.43 s**，成功构建镜像，容器 `/api/health` 返回 `DocClean Studio Web 1.0.0`，静态首页/JS 与无 Key 的 `/api/settings` 检查通过；Windows job **262 passed in 18.39 s**。首次 run 52573521659 因 requirements 未显式声明 `tinycss2` 在 collection 失败，已加入 `tinycss2>=1.5,<2` 后通过。
 - 未做/边界：没有真实 DeepSeek/千问/MinerU 凭据的在线调用验证（用 fake transport 和离线文件验证）；没有公网账号体系；不提供浏览器内 PDF 页图查看、任务编辑权限/多用户隔离或自动化任务恢复；未在旧 EXE、v1.0.0 资源或旧 `dist/` 中重打包（按用户此前要求本轮只更新源码）。
