@@ -102,6 +102,79 @@ def is_document_routing_line(text: str) -> bool:
     return is_official_document_number(text) or looks_like_recipient_line(text)
 
 
+_FORM_FIELD_LABEL_RE = re.compile(
+    r"^(?:表\s*号|制定机关|批准机关|行政区划代码|批准文号|填报单位|填表单位|"
+    r"有效期至|单位负责人|填表人|填报人|报出日期|填表日期|审核人|制表人|批准人|"
+    r"填报说明|填表说明)"
+    r"\s*(?:[（(][^）)\n]{0,20}[）)])?\s*[:：]"
+)
+_FORM_DATE_PLACEHOLDER_RE = re.compile(
+    r"^(?:20)?\d{0,4}\s*年\s*\d{0,2}\s*月(?:\s*\d{0,2}\s*日)?$"
+)
+_FORM_BLANK_LINE_RE = re.compile(r"^[_＿]{2,}\s*[^。；;]{0,80}$")
+
+
+def is_form_field_line(text: str) -> bool:
+    """判断单行是否为表格的填写字段（表号、制定机关、填表人等）。
+
+    这类行是表头/表尾的字段标签，不属于需要提取关键词的正文段落；
+    只按保守的行形态识别，不因正文中出现“批准文号：”以外的普通词句而误判。
+    """
+    value = (text or "").strip()
+    if not value or "\n" in value or len(value) > 180:
+        return False
+    if value.endswith(("。", "！", "？", "!", "?")):
+        return False
+    label_match = _FORM_FIELD_LABEL_RE.match(value)
+    if label_match:
+        # 同一行若还有第二个字段标签，说明 OCR 把两行标签粘在一起；
+        # 让 split_glued_form_fields 负责拆分，这里不把整行当作单个字段。
+        rest = value[label_match.end():]
+        if any(_FORM_FIELD_LABEL_RE.match(rest[pos:]) for pos in range(1, len(rest))):
+            return False
+        return True
+    compact = re.sub(r"[ \t\u3000]+", " ", value)
+    if _FORM_DATE_PLACEHOLDER_RE.fullmatch(compact):
+        return True
+    plain = value.replace("\\_", "_")
+    return bool(_FORM_BLANK_LINE_RE.fullmatch(plain))
+
+
+def is_form_field_block(text: str) -> bool:
+    """整块均由表单字段行组成（允许换行，不允许空白行以外的普通句子）。"""
+    lines = [line.strip() for line in (text or "").splitlines() if line.strip()]
+    return bool(lines) and all(is_form_field_line(line) for line in lines)
+
+
+def split_glued_form_fields(text: str) -> list[str]:
+    """把 OCR 放在同一行的多个表头/表尾字段拆成独立文本行（只改空白）。
+
+    例如“20 年 月 有效期至：2027 年 3 月”。仅当拆分后的每一段都是
+    保守的 is_form_field_line 时才拆分；不能确定时原样返回一个元素。
+    """
+    value = (text or "").strip()
+    if not value or "\n" in value:
+        return [value] if value else []
+    starts: list[int] = []
+    for pos in range(1, len(value)):
+        if _FORM_FIELD_LABEL_RE.match(value[pos:]):
+            starts.append(pos)
+    if not starts:
+        return [value]
+    parts: list[str] = []
+    prev = 0
+    for pos in starts:
+        left = value[prev:pos].strip()
+        if left and is_form_field_line(left):
+            parts.append(left)
+            prev = pos
+    tail = value[prev:].strip()
+    if parts and tail and is_form_field_line(tail):
+        parts.append(tail)
+        return parts
+    return [value]
+
+
 def normalize_fullwidth(text: str) -> str:
     """全角字母/数字转半角；中文标点与全角标点保持原样。"""
 

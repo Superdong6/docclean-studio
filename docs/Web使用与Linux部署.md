@@ -243,7 +243,7 @@ Base URL 为 `http://127.0.0.1:8765`。核心路由：
 
 ## 8. 验证记录与限制
 
-- 本机完整 pytest（Windows，2026-12-30）：**271 passed, 2 skipped in 8.03 s**。两个 skip 是当前低完整性进程不能真实写项目外目录的路径测试；其余（含 12 个 Web 测试与 11 项质量整改新增回归）通过。
+- 本机完整 pytest（Windows，2026-12-30）：**274 passed, 2 skipped in 14.21 s**。两个 skip 是当前低完整性进程不能真实写项目外目录的路径测试；其余（含 12 个 Web 测试、11 项质量整改和 3 项政策表单字段新增回归）通过。
 - `tests/test_web_app.py` 覆盖 FastAPI 安全、上传与草稿预检、队列、取消、三列预览、MD/元数据/关键词保存重检、确认、过程资料/图片/原件/ZIP 下载、ZIP 只含成果、路径越界、逐文件远程批准、设置 provider 不互相污染 URL、密钥不进响应、失败/非法 JSON 等；`tests/test_web_entry.py` 覆盖启动参数/环境、uvicorn 工厂参数与 `python -m docclean.web --help`。新增 `test_original_attachment_supports_same_origin_inline_preview_only_on_request` 覆盖：PDF 左栏识别、仅 `?inline=1` 同源 PDF 响应为 inline + SAMEORIGIN 且不设 CSP、普通原件仍 attachment + DENY、字节一致。
 - 真实浏览器（Microsoft Edge headless，1600×1100，`--no-sandbox` 仅用于该沙箱验证环境）对离线示例 DOCX 完整走通：上传预检→创建→进度日志→三列预览→编辑并实时预览→保存→元数据→关键词→人工确认→重新质检→图片/资料→切回任务列表。结果：初始 5 条需人工复核；填写适用范围后原文为空的“字段为空”finding 被解决，降至 4 条，**没有出现“缺少原文证据/无证据来源”假阳性**。这是真实 HTTP + 浏览器 DOM 的验证，不含远程模型调用。另对历史 HJ1175 PDF 任务在 headless Edge 确认左栏 iframe 真显示原 PDF 1/13 页和“新窗口打开 PDF”链接（图 07；仅验证预览，旧记录不是新规则成果）。
 - CI 实测（2026-12-30，[run 52574505503](https://github.com/Superdong6/docclean-studio/actions/runs/52574505503)，提交 `e9c1dd4`）：Linux Web-only job（不装 PySide6）**11 passed in 1.43 s**，成功构建镜像，容器 `/api/health` 返回 `DocClean Studio Web 1.0.0`，静态首页/JS 与无 Key 的 `/api/settings` 检查通过；Windows job **262 passed in 18.39 s**。首次 run 52573521659 因 requirements 未显式声明 `tinycss2` 在 collection 失败，已加入 `tinycss2>=1.5,<2` 后通过。

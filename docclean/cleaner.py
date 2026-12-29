@@ -24,7 +24,8 @@ from .markdown_parser import (
 from .markdown_tables import md_table_to_html, normalize_html_table, split_inline_table_notes
 from .models import ImageAsset, MetadataBlock
 from .utils import (
-    count_cjk, is_document_routing_line, safe_filename, split_sentences,
+    count_cjk, is_document_routing_line, is_form_field_block, is_form_field_line,
+    safe_filename, split_glued_form_fields, split_sentences,
 )
 
 LAW_ARTICLE_RE = re.compile(r"^(第[一二三四五六七八九十百千零〇0-9]+条)\s*(.*)$")
@@ -566,6 +567,8 @@ class Cleaner:
             return True
         if is_document_routing_line(s):
             return True
+        if is_form_field_block(s):
+            return True
         if s.startswith(("#", "**", "|", "<table", "$", "![", "http://", "https://", "- ", "* ")):
             return True
         if re.match(r"^(?:[（(]?[一二三四五六七八九十百千0-9]+[）)、.．]|[①-⑳]|[a-zA-Z][.)）])\s*", s):
@@ -1021,6 +1024,21 @@ class Cleaner:
         多行段落逐行判断：结构行独立，普通行按语义合并为一个段落。
         """
 
+        if is_form_field_block(block.text):
+            # 表头/表尾是逐字段的填写行，不能当 OCR 软换行拼成一句。
+            out_fields: list[Block] = []
+            for offset, line in enumerate(block.text.split("\n")):
+                stripped = line.strip()
+                if stripped:
+                    out_fields.append(Block(
+                        "para", stripped, block.line + offset,
+                        meta={**block.meta, "form_field": True},
+                    ))
+            return out_fields or [block]
+        split_fields = split_glued_form_fields(block.text)
+        if len(split_fields) > 1:
+            return [Block("para", part, block.line, meta={**block.meta, "form_field": True})
+                    for part in split_fields]
         if "\n" not in block.text:
             return self._split_one(block, block.text.strip(), block.line)
         out: list[Block] = []
@@ -1047,6 +1065,20 @@ class Cleaner:
             if not stripped:
                 flush()
                 flush_table()
+                continue
+            split_fields = split_glued_form_fields(stripped)
+            if len(split_fields) > 1:
+                flush()
+                flush_table()
+                for part in split_fields:
+                    out.append(Block("para", part, block.line + offset - 1,
+                                     meta={**block.meta, "form_field": True}))
+                continue
+            if is_form_field_line(stripped):
+                flush()
+                flush_table()
+                out.append(Block("para", stripped, block.line + offset - 1,
+                                 meta={**block.meta, "form_field": True}))
                 continue
             if stripped.startswith("|"):
                 flush()
@@ -1268,6 +1300,13 @@ class Cleaner:
                           prev_kind: str) -> None:
         text = block.text.strip()
         if not text or KEYWORD_RE.match(text):
+            return
+        if block.meta.get("form_field"):
+            # 表单字段逐行保留原文，以两空格硬换行；字段值不是实质正文段落，
+            # 不提取也不请求关键词。相邻字段行仍然不插入空行。
+            if out and out[-1] != "" and prev_kind not in ("heading", "para"):
+                out.append("")
+            out.append(text + "  ")
             return
         if is_document_routing_line(text):
             # 发文字号、主送机关是公文版式标头，不是实质正文；保留文字与分行，

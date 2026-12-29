@@ -20,7 +20,10 @@ from .models import (
 )
 from .naming import build_output_names, validate_base_name
 from .process_store import KNOWN_AUXILIARY_NAMES
-from .utils import MOJIBAKE_PATTERNS, count_cjk, is_document_routing_line, split_sentences
+from .utils import (
+    MOJIBAKE_PATTERNS, count_cjk, is_document_routing_line, is_form_field_block,
+    is_form_field_line, split_sentences,
+)
 
 IMAGE_LINK_RE = re.compile(r'!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 LINK_RE = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s]+)\)")
@@ -419,6 +422,7 @@ class Validator:
     def _check_keywords(self, blocks, lines: list[str]) -> None:
         self.scope.append("关键词覆盖/编号/位置/空行/重复")
         routing_headers = 0
+        form_fields = 0
         heading = ""
         last_keyword = ""
         last_heading = ""
@@ -470,10 +474,23 @@ class Validator:
                 if is_document_routing_line(block.text):
                     routing_headers += 1
                     continue
-                cjk = count_cjk(block.text)
+                if is_form_field_block(block.text):
+                    # 表头/表尾由短字段行组成，不做关键词；普通多行正文不是全字段。
+                    form_fields += 1
+                    continue
+                # 表单字段和相邻说明行在 Markdown 中没有空行，会被解析成一个段落块。
+                # 关键词覆盖只衡量去除这些字段后剩下的说明性文字，不因字段本身误报。
+                substantive = "\n".join(
+                    line for line in block.text.splitlines() if not is_form_field_line(line)
+                ).strip()
+                if substantive != block.text.strip():
+                    form_fields += 1
+                if not substantive:
+                    continue
+                cjk = count_cjk(substantive)
                 prev_kw = idx > 0 and blocks[idx - 1].kind == "keyword"
                 article = bool(ARTICLE_HEAD_RE.match(heading))
-                subitem = bool(SUBITEM_RE.match(block.text))
+                subitem = bool(SUBITEM_RE.match(substantive))
                 reported_article = False
                 # 一个法条只在第一条正文段落上要求关键词；（一）（二）等从属分点
                 # 由条文关键词统摄，不能对每个子段重复报硬错误。
@@ -491,7 +508,7 @@ class Validator:
                         and self.category != "standard" and not in_toc:
                     self.add("07-keyword", "缺少关键词", LEVEL_FAIL,
                              f"{cjk} 字段落无关键词", line=block.line,
-                             snippet=block.text[:40], advice="补充概括性关键词")
+                             snippet=substantive[:40], advice="补充概括性关键词")
             if block.kind == "table":
                 cap = html_table_caption(block.text)
                 if cap and idx > 0 and blocks[idx - 1].kind != "keyword":
@@ -503,6 +520,10 @@ class Validator:
         if routing_headers:
             self.unverifiable.append(
                 "公文发文字号/主送机关版头按原文保留，属版式标头，不计入需关键词的正文段落")
+        if form_fields:
+            self.unverifiable.append(
+                f"共 {form_fields} 组表格式表头/表尾字段按原文逐行保留，不生成关键词；"
+                "其表头/表尾含义是否完整仍应人工对照原表")
 
     # 8 -----------------------------------------------------------------
     def _check_tables(self, blocks, lines: list[str]) -> None:

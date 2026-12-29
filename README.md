@@ -12,7 +12,7 @@
 
 > **公开、可下载、可部署**：公开仓库 [Superdong6/docclean-studio](https://github.com/Superdong6/docclean-studio)，[Releases 下载](https://github.com/Superdong6/docclean-studio/releases)，[MIT License](LICENSE)。[v1.0.0](https://github.com/Superdong6/docclean-studio/releases/tag/v1.0.0) 已发布：Windows CI 239 passed（本机 237 passed, 2 skipped），Release ZIP 已匿名下载并校验 SHA-256，解压后 EXE `--help`/`doctor` 通过。请从 Releases 下载 Windows x64 目录版 ZIP，或克隆源码后按 [部署与发布说明](docs/部署与发布.md) 使用 `run.bat`。`.github/workflows/ci.yml` 在 push/PR 时运行 Windows 测试；推送 `v*` 标签时 `release-windows.yml` 在干净的 Windows runner 上重建并校验 EXE、生成 SHA-256 并发布 Release。仓库内旧 `dist/` 不是最新版本；本地最新源码仍用 `run.bat` 运行。
 
-> **最新源码状态（2026-12-30，未重新打包）**：新增独立 **Web 版**（FastAPI + 本地静态前端，使用同一 `docclean` 内核；不是同事的原 Web 工程）：默认只监听 `127.0.0.1:8765`，单团队、单进程，支持上传预检、后台队列/取消、三列对照与实时编辑、元数据/关键词/复核、过程资料与按需 ZIP；Linux 可无 PySide6 运行，带 systemd/Docker 说明。入口 `run_web.bat`，详见 [Web 使用与 Linux 部署](docs/Web使用与Linux部署.md)。桌面版本轮另有：默认密级“公开（1）”；方针政策模板尾“密级、文号”、法律法规模板尾“密级”；敏感性预检命中、批次密级高于公开或疑似敏感内容必须逐文件确认；政策中文序号标题与空白清理。最新本机全量 **271 passed, 2 skipped**（8.03 秒），其中包含 12 项 Web API/入口测试、真实 Edge 离线端到端验证；2026-12-30 质量整改还包括旧式目次逐条换行、重复页眉不抢标题、引用标准/英文题名提取、rowspan/colspan 表格占用核验与表内多条注记不丢字、以及 Web 对照左栏的同源原 PDF 内嵌预览。上述新功能未进入旧 v1.0.0 Release/`dist/`，请用 `run.bat` 运行桌面源码、`run_web.bat` 运行 Web 源码。
+> **最新源码状态（2026-12-30，未重新打包）**：新增独立 **Web 版**（FastAPI + 本地静态前端，使用同一 `docclean` 内核；不是同事的原 Web 工程）：默认只监听 `127.0.0.1:8765`，单团队、单进程，支持上传预检、后台队列/取消、三列对照与实时编辑、元数据/关键词/复核、过程资料与按需 ZIP；Linux 可无 PySide6 运行，带 systemd/Docker 说明。入口 `run_web.bat`，详见 [Web 使用与 Linux 部署](docs/Web使用与Linux部署.md)。桌面版本轮另有：默认密级“公开（1）”；方针政策模板尾“密级、文号”、法律法规模板尾“密级”；敏感性预检命中、批次密级高于公开或疑似敏感内容必须逐文件确认；政策中文序号标题与空白清理。最新本机全量 **274 passed, 2 skipped**（14.21 秒），其中包含 12 项 Web API/入口测试、真实 Edge 离线端到端验证；2026-12-30 质量整改还包括旧式目次逐条换行、重复页眉不抢标题、引用标准/英文题名提取、rowspan/colspan 表格占用核验与表内多条注记不丢字、以及 Web 对照左栏的同源原 PDF 内嵌预览；新增政策统计表头/表尾表单字段逐行保留（不误并段、不强制关键词），桌面与 Web 共用同一 `Cleaner`/`Validator`。上述新功能未进入旧 v1.0.0 Release/`dist/`，请用 `run.bat` 运行桌面源码、`run_web.bat` 运行 Web 源码。
 
 ---
 
@@ -645,7 +645,7 @@ $env:DEEPSEEK_API_KEY = "sk-..."
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-本工作区最近一次实际运行结果：**271 passed，2 skipped，8.03 秒**（2026-12-30；在 260 项基础上新增 11 项质量整改回归，另有真实 Edge 离线端到端与 PDF 左栏预览验证；1 条 FastAPI 的 httpx 弃用 warning 无害）。两个 skip 是把输出写到项目外临时目录的测试：本次会话的 Python 子进程以低完整性级别运行，不能写项目外位置；`prepare_output_dir` 的失败提示、相对路径规范化和其余外置路径相关用例已通过。详细记录见 [测试结果.md](测试结果.md)。测试覆盖：
+本工作区最近一次实际运行结果：**274 passed，2 skipped，14.21 秒**（2026-12-30；在 260 项基础上新增 11 项质量整改回归和 3 项政策表单字段回归，另有真实 Edge 离线端到端与 PDF 左栏预览验证；1 条 FastAPI 的 httpx 弃用 warning 无害）。两个 skip 是把输出写到项目外临时目录的测试：本次会话的 Python 子进程以低完整性级别运行，不能写项目外位置；`prepare_output_dir` 的失败提示、相对路径规范化和其余外置路径相关用例已通过。详细记录见 [测试结果.md](测试结果.md)。测试覆盖：
 
 - DOCX/PDF 导入、ZIP 安全解压（路径穿越、压缩炸弹、重复文件）。
 - MinerU 本机成功、失败、重试、输出不完整（模拟 CLI）。
@@ -654,6 +654,7 @@ $env:DEEPSEEK_API_KEY = "sk-..."
 - 公开 DOCX 云端成功不调用本地解析器、公开 PDF/DOCX 云端失败不调用本机 MinerU/内置解析器、云端开启但 Token 缺失不悄悄本地、离线时强制本机 MinerU 缺失才回退内置、质检报告与批次记录中的 MinerU 上传清单；统一路由 revision 使旧 DOCX 本地缓存/台账失效。
 - 11 个文档类别各自的元数据模板、字段顺序与 MD 开头渲染，缺失字段不编造、证据与空字段复核计数，未知类别 generic 兜底。
 - 标题与条文格式、法规关键词规则。
+- 政策表单字段回归（`tests/test_policy_form_fields.py` 3 项）：表号、制定机关、批准文号、填报单位、有效期至、单位负责人、填表人、报出日期等表头/表尾字段不再被 OCR 碎片拼段误合并；字段独占一行+两个尾随空格硬换行、不生成关键词也不请求模型；同一行粘连字段只在保守标签完整匹配时拆分；HTML 表内多条表注仍用 `<br>` 分行；Validator 不把表单标签当作缺失关键词的正文，并列入人工对照原表。
 - 质量整改回归（11 项新增）：旧式目次逐条预览与 Markdown 两空格硬换行、目次后重复页眉不抢标题、引用标准跳过目次点线、英文题名清理但保留原证据、HTML 表格 rowspan/colspan 占用网格、越界 rowspan 复核、表内多条注记只补 `<br>` 不改文字、无横线表头归一化、Web 同源 PDF 内嵌预览。
 - 分段长度、超长单句、关键词覆盖和位置规则。
 - HTML 表格、`rowspan`/`colspan`、表格结构校验、图片链接和 images 目录。
