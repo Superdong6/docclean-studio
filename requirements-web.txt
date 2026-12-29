@@ -14,4 +14,7 @@ pydantic>=2.7,<3
 python-multipart>=0.0.18,<1
 markdown>=3.8,<4
 bleach>=6.2,<7
+# bleach 的 CSSSanitizer 会 import tinycss2；bleach 6.x 把它列为 css extra，
+# 普通 pip install 不会自动安装，因此这里显式声明。
+tinycss2>=1.5,<2
 
