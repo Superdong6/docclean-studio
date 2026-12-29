@@ -73,6 +73,15 @@
       "source": "empty",
       "machine_translated": false,
       "needs_review": false
+    },
+    {
+      "name": "密级",
+      "value": "公开",
+      "evidence": "",
+      "confidence": 0.0,
+      "source": "default",
+      "machine_translated": false,
+      "needs_review": false
     }
   ]
 }

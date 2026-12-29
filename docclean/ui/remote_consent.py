@@ -154,3 +154,76 @@ def ask_remote_consent(parent, paths: list[str], security: int, *,
     if dialog.exec() != QDialog.Accepted:
         return None
     return dialog.selected, dialog.sensitive_selected
+
+
+class SensitiveRemoteApprovalDialog(QDialog):
+    """逐文件勾选：敏感性预检命中的文件是否允许本批次远程处理。
+
+    默认全部不勾选。取消窗口表示继续处理但这批文件全部仅本地；不会把取消
+    当作授权。只回传文件名（不含目录），与流水线的原始文件名比对一致。
+    """
+
+    def __init__(self, parent, candidates: list[tuple[str, list[str]]], *,
+                 destinations: str):
+        super().__init__(parent)
+        self.setWindowTitle("敏感文件：逐文件确认远程发送")
+        self.resize(940, 500)
+        self.approved_names: set[str] = set()
+        self.rows: list[tuple[str, QCheckBox]] = []
+
+        root = QVBoxLayout(self)
+        intro = QLabel(
+            "敏感性预检发现以下文件需要你确认是否允许本批次发送到远程服务。\n"
+            "默认全部不勾选：未勾选的文件只在本机处理，不发送给 MinerU 或辅助模型。\n"
+            "勾选只对本次批次生效，不保存为默认授权；不会把命中原文或凭据值写入日志。\n\n"
+            "当前远程去向：\n" + destinations + "\n\n"
+            "用途：只发送本地解析后的文本片段，用于受控转换、文档分类、元数据候选、关键词建议\n"
+            "与疑点标记；模型只返回 JSON 建议，本地校验后逐项标注证据和置信度，不改写正文。")
+        intro.setWordWrap(True)
+        root.addWidget(intro)
+
+        table = QTableWidget(0, 3)
+        table.setHorizontalHeaderLabels(["同意远程", "文件", "敏感性预检命中（仅标签）"])
+        table.setColumnWidth(0, 86)
+        table.setColumnWidth(1, 300)
+        table.horizontalHeader().setStretchLastSection(True)
+        table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        table.verticalHeader().setVisible(False)
+        root.addWidget(table, 1)
+        self.table = table
+        for path, hits in candidates:
+            row = table.rowCount()
+            table.insertRow(row)
+            box = QCheckBox()
+            box.setChecked(False)
+            table.setCellWidget(row, 0, box)
+            name_item = QTableWidgetItem(Path(path).name)
+            name_item.setToolTip(path)
+            table.setItem(row, 1, name_item)
+            hit_item = QTableWidgetItem("；".join(str(h) for h in hits))
+            hit_item.setToolTip("；".join(str(h) for h in hits))
+            table.setItem(row, 2, hit_item)
+            for col in (1, 2):
+                table.item(row, col).setBackground(QColor("#fff1f0"))
+            self.rows.append((path, box))
+
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.button(QDialogButtonBox.Ok).setText("确认（仅发送已勾选文件）")
+        buttons.button(QDialogButtonBox.Cancel).setText("全部仅本地并继续")
+        buttons.accepted.connect(self._accept)
+        buttons.rejected.connect(self.reject)
+        root.addWidget(buttons)
+
+    def _accept(self) -> None:
+        self.approved_names = {Path(path).name for path, box in self.rows
+                               if box.isChecked()}
+        self.accept()
+
+
+def ask_sensitive_remote_approval(parent, candidates: list[tuple[str, list[str]]], *,
+                                  destinations: str) -> set[str]:
+    """返回明确勾选的文件名；取消窗口返回空集合（不代表授权）。"""
+    dialog = SensitiveRemoteApprovalDialog(parent, candidates, destinations=destinations)
+    if dialog.exec() == QDialog.Accepted:
+        return set(dialog.approved_names)
+    return set()

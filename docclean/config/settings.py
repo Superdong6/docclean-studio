@@ -11,7 +11,7 @@ from typing import Any
 
 from ..errors import SettingsError
 from ..utils import redact_secrets
-from .defaults import APP_ID, default_settings
+from .defaults import APP_ID, SETTINGS_SCHEMA_VERSION, default_settings
 
 SECRET_KEYS = {"api_key", "apikey", "key", "password", "token", "secret", "http_proxy_password"}
 
@@ -200,11 +200,23 @@ class SettingsStore:
             raise SettingsError(f"配置文件无法读取：{self.path}", detail=redact_secrets(str(exc)))
         if not isinstance(raw, dict):
             raise SettingsError(f"配置文件格式错误：{self.path}")
-        return Settings(_strip_secrets(raw))
+        data = _strip_secrets(raw)
+        # v1 的 "2 = 内部" 是旧默认值，不是每次都要求用户确认的选择。
+        # 一次性升级为当前默认 "1 = 公开"；用户之后主动选择 2 会随 v2 保存。
+        try:
+            old_version = int(raw.get("version", 1) or 1)
+        except (TypeError, ValueError):
+            old_version = 1
+        if old_version < SETTINGS_SCHEMA_VERSION:
+            naming = data.get("naming")
+            if isinstance(naming, dict) and naming.get("security") == 2:
+                naming["security"] = 1
+            data["version"] = SETTINGS_SCHEMA_VERSION
+        return Settings(data)
 
     def save(self, settings: Settings) -> None:
         data = _strip_secrets(settings.raw())
-        data["version"] = 1
+        data["version"] = SETTINGS_SCHEMA_VERSION
         tmp = str(self.path) + ".tmp"
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)

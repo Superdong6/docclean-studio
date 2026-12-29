@@ -7,9 +7,9 @@ from docclean.config.defaults import CATEGORY_BY_KEY, METADATA_TEMPLATES
 
 CATEGORY_TEMPLATE_FIELDS = {
     "policy": ("中文名称", "英文名称", "发布日期", "实施日期", "发布单位",
-               "抄送单位", "适用范围", "引用标准", "密级"),
+               "抄送单位", "适用范围", "引用标准", "密级", "文号"),
     "law": ("中文名称", "英文名称", "发布日期", "实施日期", "发布单位",
-            "修订状态", "适用范围", "引用标准"),
+            "修订状态", "适用范围", "引用标准", "密级"),
     "standard": ("标准号", "中文名称", "英文名称", "发布日期", "实施日期",
                  "发布单位", "提出单位", "归口单位", "起草单位", "主要起草人",
                  "替代标准", "标准状态", "适用范围", "引用标准"),
@@ -60,10 +60,10 @@ def test_non_regulated_category_metadata_rendering():
 def test_template_fields_and_order():
     assert METADATA_TEMPLATES["policy"] == (
         "中文名称", "英文名称", "发布日期", "实施日期", "发布单位",
-        "抄送单位", "适用范围", "引用标准", "密级")
+        "抄送单位", "适用范围", "引用标准", "密级", "文号")
     assert METADATA_TEMPLATES["law"] == (
         "中文名称", "英文名称", "发布日期", "实施日期", "发布单位",
-        "修订状态", "适用范围", "引用标准")
+        "修订状态", "适用范围", "引用标准", "密级")
     assert METADATA_TEMPLATES["standard"][:3] == ("标准号", "中文名称", "英文名称")
     assert list(METADATA_TEMPLATES["standard"]).index("替代标准") < list(
         METADATA_TEMPLATES["standard"]).index("标准状态")
@@ -160,19 +160,21 @@ def test_reference_section_keeps_complete_named_entries():
     assert evidence.line == 3 and confidence == 0.85
 
 
-def test_law_english_name_is_machine_translated_when_missing():
+def test_law_english_name_is_not_machine_translated_when_missing():
     markdown = (
         "# 青海省气象灾害防御条例\n\n"
         "发布日期：2015年3月27日\n发布单位：青海省第十二届人民代表大会常务委员会\n"
     )
+    calls = []
     block = extract_metadata(
         markdown, "law",
-        translator=lambda text: "Regulations on Meteorological Disaster Prevention of Qinghai Province")
+        translator=lambda text: calls.append(text) or "Regulations on Meteorological Disaster Prevention of Qinghai Province")
     english = block.get("英文名称")
-    assert english.value.startswith("Regulations on Meteorological")
-    assert english.machine_translated
+    assert english.value == ""
+    assert not english.machine_translated
+    assert calls == []
     assert english.needs_review
-    assert "机器翻译" in english.evidence
+    assert english.evidence == ""
 
 
 def test_policy_translation_is_marked_machine():

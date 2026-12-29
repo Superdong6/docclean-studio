@@ -12,6 +12,8 @@ APP_NAME = "文档净化工作台"
 APP_ID = "DocCleanStudio"
 APP_VERSION = "1.0.0"
 ORGANIZATION = "DocCleanStudio"
+# 配置结构版本：v2 将一次性的旧“默认内部”配置升级为“默认公开”。
+SETTINGS_SCHEMA_VERSION = 2
 
 # 密级：一位数字
 SECURITY_LEVELS: dict[int, str] = {1: "公开", 2: "内部", 3: "秘密", 4: "机密"}
@@ -21,11 +23,11 @@ SENSITIVE_LEVELS = (2, 3, 4)
 METADATA_TEMPLATES: dict[str, tuple[str, ...]] = {
     "policy": (
         "中文名称", "英文名称", "发布日期", "实施日期", "发布单位",
-        "抄送单位", "适用范围", "引用标准", "密级",
+        "抄送单位", "适用范围", "引用标准", "密级", "文号",
     ),
     "law": (
         "中文名称", "英文名称", "发布日期", "实施日期", "发布单位",
-        "修订状态", "适用范围", "引用标准",
+        "修订状态", "适用范围", "引用标准", "密级",
     ),
     "standard": (
         "标准号", "中文名称", "英文名称", "发布日期", "实施日期", "发布单位",
@@ -162,7 +164,7 @@ def default_settings() -> dict:
     """返回一份全新的默认配置（深拷贝）。"""
 
     return {
-        "version": 1,
+        "version": SETTINGS_SCHEMA_VERSION,
         "general": {
             "output_dir": "",
             "offline_mode": False,
@@ -178,7 +180,7 @@ def default_settings() -> dict:
         },
         "naming": {
             "code_map": {c.key: c.code for c in CATEGORIES},
-            "security": 2,
+            "security": 1,
             "max_name_chars": 50,
             "date_unknown": "00000000",
             "auto_confirm_unknown": False,

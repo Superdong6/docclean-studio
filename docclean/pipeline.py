@@ -16,6 +16,7 @@ from .analysis.keywords import anchor_key, summary_keyword_quality
 from .analysis.metadata import extract_metadata
 from .config.defaults import METADATA_TEMPLATES
 from .analysis.preflight import run_preflight
+from .analysis.sensitivity_guard import source_sensitivity_hints, text_sensitivity_hints
 from .analysis.webpage import strip_web_chrome
 from .cache import ConversionCache
 from .cleaner import Cleaner, CleanOptions, Repair
@@ -122,6 +123,21 @@ class DocumentProcessor:
         """
         if options.offline:
             return None
+        # 默认公开不等于已获准把内部材料发到远程。强敏感性提示命中时，
+        # 即使 auto_online=True 也必须先取得单文件明确批准。
+        guard_hits = list(getattr(record, "sensitivity_guard", []) or [])
+        approved_sensitive = self._is_approved(record.original_name,
+                                               options.remote_sensitive_approved)
+        if guard_hits and not approved_sensitive:
+            self.logger("隐私保护：敏感性预检命中（" + "、".join(guard_hits[:4])
+                         + "），该文件未获单文件远程批准，保持本地处理")
+            return None
+        # 用户把批次密级设为内部/秘密/机密，或本地规则判断内容敏感时，同样
+        # 必须逐文件明确批准；auto_online 只取消普通公开文件的逐文件确认。
+        if sensitive and not approved_sensitive:
+            self.logger("隐私保护：" + record.original_name
+                         + " 属敏感材料，未获单文件远程批准，保持本地处理")
+            return None
         if not options.auto_online:
             if not options.remote_consent:
                 return None
@@ -140,9 +156,10 @@ class DocumentProcessor:
                 return None
             self._assist_client = client
         if options.auto_online:
+            approved_note = "已获本次单文件远程批准，" if sensitive else "按公开文档处理，"
             self.logger(
-                f"在线模式（{provider_name(self.settings)}）：{record.original_name} 按公开文档处理，"
-                "只发送本地解析文本片段，不上传原文件")
+                f"在线模式（{provider_name(self.settings)}）：{record.original_name} " + approved_note
+                + "只发送本地解析文本片段，不上传原文件")
         return RemoteAssist(self._assist_client, self.settings, offline=False,
                             sensitive=sensitive, consent=True)
 
@@ -436,6 +453,12 @@ class DocumentProcessor:
             if item.duplicate_of:
                 record.status = "需人工复核"
             self._check_cancel()
+            # 必须在任何 MinerU 上传之前检查本地原始文件；默认公开不替代
+            # 对内部材料/疑似凭据的人工确认。
+            record.sensitivity_guard = source_sensitivity_hints(item.path, item.original_name)
+            if record.sensitivity_guard:
+                self.logger("敏感性预检命中：" + "、".join(record.sensitivity_guard[:4])
+                             + "；未获单文件明确批准前仅本地处理，不发送远程模型")
 
             # 1. 转换（日志明确区分本地解析器、本机 MinerU 与云端 API）
             self._stage("转换", 8, self._conversion_target(item, record, options))
@@ -459,12 +482,18 @@ class DocumentProcessor:
                 self.logger(
                     f"网页版式清理：删除 {len(web.removed)} 段非正文（页眉/导航/页脚），"
                     f"正文保留 {len(analysis_text.strip())} 字")
+            # 转换后可能看到页眉/脚注里此前未提取出的敏感性标识；补入 guard，
+            # 使后续 DeepSeek/千问调用也受单文件批准约束。
+            for hint in text_sensitivity_hints(analysis_text):
+                if hint not in record.sensitivity_guard:
+                    record.sensitivity_guard.append(hint)
             self._check_cancel()
 
             # 2. 分类（在线辅助只接受类别建议，本地规则仍作兜底）
             analyze_start = time.perf_counter()
             self._stage("分类", 25)
-            sensitive = options.security > 1 or self._looks_sensitive(analysis_text)
+            sensitive = (options.security > 1 or self._looks_sensitive(analysis_text)
+                         or bool(record.sensitivity_guard))
             assist = self._remote_assist(options, record, sensitive)
             category = options.category
             confidence = 1.0
@@ -577,6 +606,8 @@ class DocumentProcessor:
                     0, len(raw.strip()) - len(analysis_text.strip()))
                 preflight.info["web_signals"] = list(web.signals)
             record.preflight = preflight
+            if record.sensitivity_guard:
+                preflight.info["sensitivity_guard_hits"] = list(record.sensitivity_guard)
             record.timings["analyze_ms"] = int(
                 (time.perf_counter() - analyze_start - model_ms / 1000) * 1000)
             record.timings["model_ms"] = int(model_ms)
@@ -880,9 +911,12 @@ class DocumentProcessor:
             # Word 与 PDF 共用同一条云端 MinerU 路线（DOC 同享）；不再按扩展名
             # 为 DOCX 保留本地捷径。云端失败直接报错，绝不静默改走本地解析器。
             allowed = self._cloud_allowed(item, record, options)
+            guard_blocked = bool(getattr(record, "sensitivity_guard", []) or []) and not (
+                self._is_approved(item.original_name, options.remote_sensitive_approved))
             explicitly_local = (
                 not options.mineru_cloud or options.offline
                 or record.security != 1
+                or guard_blocked
                 or bool(options.cloud_approved and not self._is_approved(
                     item.original_name, options.cloud_approved))
             )
@@ -1007,6 +1041,13 @@ class DocumentProcessor:
         if record.security != 1:
             if announce:
                 self.logger("云端解析仅限公开（密级 1）文件；内部/秘密/机密不得上传，Word/PDF 均改用本地转换")
+            return False
+        guard_hits = list(getattr(record, "sensitivity_guard", []) or [])
+        if guard_hits and not self._is_approved(item.original_name,
+                                                  options.remote_sensitive_approved):
+            if announce:
+                self.logger("敏感性预检命中（" + "、".join(guard_hits[:4]) + "）："
+                             f"{item.original_name} 未获单文件明确批准，不发送 MinerU 远程服务")
             return False
         # cloud_approved 为空表示按新的默认策略自动上传所有公开文件；
         # 只有显式提供名单时才作为 allowlist 使用（兼容旧 CLI/测试）。

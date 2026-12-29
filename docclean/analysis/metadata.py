@@ -43,6 +43,7 @@ LABEL_PATTERNS = {
     "版本": r"(?:版本|版次|版本号)\s*[:：]\s*(.+)",
     "日期": r"(?:日期|成文日期)\s*[:：]\s*(.+)",
     "来源": r"(?:来源|出处)\s*[:：]\s*(.+)",
+    "文号": r"(?:发文字号|文件编号|文号)\s*[:：]\s*(.+)",
 }
 
 STANDARD_NO_RE = re.compile(
@@ -633,6 +634,22 @@ def _find_standard_no(lines: list[str], title: str):
     return None
 
 
+def _find_doc_number(lines: list[str]):
+    """从政策版头/标签找有原文证据的发文字号，不把正文引用当作文号。"""
+    hit = _find_label(lines, "文号", 120)
+    if hit:
+        value, ev = hit
+        return value, ev, 0.95
+    rx = re.compile(
+        r"^#{0,6}\s*([\u4e00-\u9fffA-Za-z]{1,24}\s*[〔\[][12][0-9]{3}[〕\]]"
+        r"\s*第?[0-9０-９]{1,5}\s*号)\s*$")
+    for idx, line in enumerate(lines[:80], start=1):
+        m = rx.match(line.strip())
+        if m:
+            return re.sub(r"\s+", " ", m.group(1)).strip(), Evidence(idx, line.strip()), 0.9
+    return None
+
+
 def _find_revision_status(lines: list[str]):
     hit = _find_label(lines, "修订状态", 60)
     if hit:
@@ -681,6 +698,7 @@ WEB_FIELD_KEYS = {
     "日期": ("成文日期",),
     "发布单位": ("发文机关",),
     "密级": ("密级",),
+    "文号": ("文号", "发文字号"),
     "抄送单位": ("抄送单位",),
     "实施日期": ("实施日期",),
 }
@@ -697,7 +715,7 @@ def _web_value(web_meta: dict | None, name: str):
 
 
 def extract_metadata(markdown: str, category_key: str, *,
-                     security_default: int = 2,
+                     security_default: int = 1,
                      model_fields: dict | None = None,
                      translator=None,
                      web_meta: dict | None = None,
@@ -775,6 +793,11 @@ def extract_metadata(markdown: str, category_key: str, *,
         elif name == "密级":
             value, ev, confidence = _detect_security(lines, security_default)
             evidence = f"第{ev.line}行：{ev.text}" if ev else ""
+        elif name == "文号":
+            found = _find_doc_number(lines)
+            if found:
+                value, ev, confidence = found
+                evidence = f"第{ev.line}行：{ev.text[:160]}"
         elif name == "标准号":
             found = _find_standard_no(lines, title)
             if found:
@@ -808,6 +831,10 @@ def extract_metadata(markdown: str, category_key: str, *,
         field = MetadataField(name=name, value=value.strip(), evidence=evidence,
                               confidence=round(confidence, 2),
                               source="rule" if value else "empty")
+        if name == "密级" and not evidence:
+            # 原文没有密级声明时这是“采用当前默认公开策略”，不是从原文
+            # 抽出的证据；记录 origin=default，不以虚假证据/低置信度告警。
+            field.source = "default"
         if filename_date_used:
             field.source = "filename"
             field.needs_review = True
@@ -826,9 +853,11 @@ def extract_metadata(markdown: str, category_key: str, *,
         field.source = "model"
         field.needs_review = True
 
-    # 模板含英文名称且原文/模型均未提供时，可按中文名称机器翻译；必须标记。
+    # 仅方针政策允许按项目规则翻译中文名称。法律法规原文没有英文名称
+    # 必须留空，不调用翻译模型；其他模板也不自动编造英文名。
     english_field = result.get("英文名称")
-    if english_field is not None and not english_field.filled and translator and title.strip():
+    if (template_key == "policy" and english_field is not None
+            and not english_field.filled and translator and title.strip()):
         try:
             translated = translator(title)
         except Exception:
@@ -855,7 +884,7 @@ def extract_metadata(markdown: str, category_key: str, *,
                 field.needs_review = True
             else:
                 field.value = ""
-        elif field.confidence < 0.6:
+        elif field.confidence < 0.6 and field.source != "default":
             field.needs_review = True
     return result
 
@@ -912,6 +941,8 @@ def metadata_problems(block: MetadataBlock) -> list[tuple[str, str, str]]:
         problems.append(("字段顺序", "fail", f"当前顺序 {names} 与模板 {list(template)} 不一致"))
     for field in block.fields:
         value = (field.value or "").strip()
+        if field.source == "default":
+            continue  # 当前默认密级策略：无原文证据但不冒充抽取结果
         if field.name == "英文名称" and block.template_key == "law":
             continue
         if not value:

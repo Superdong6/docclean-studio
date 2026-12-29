@@ -43,6 +43,8 @@ from ..rework import (
     confirm_findings, keyword_lines, reapply_metadata, revalidate_record,
     replace_keyword_lines,
 )
+from ..analysis.sensitivity_guard import source_sensitivity_hints
+from .remote_consent import ask_sensitive_remote_approval
 from ..utils import redact_secrets, safe_filename
 from ..user_paths import normalize_output_path, prepare_output_dir
 from .line_numbers import LineNumberedPlainTextEdit
@@ -1060,6 +1062,30 @@ class MainWindow(QMainWindow):
         self._add_inputs(dirs + plain)
 
     # ------------------------------------------------------------------
+    def _pending_sensitivity_candidates(self, security: int) -> list[tuple[str, list[str]]]:
+        """启动前逐文件扫描敏感性提示；只显示标签，不回显命中的原文。
+
+        ZIP 在此不解包，因此其内文件若转换后命中 guard 仍会保持本地处理；
+        如确需远程，请解压后将原文件单独重新导入确认。
+        """
+        candidates: list[tuple[str, list[str]]] = []
+        for raw in self.pending_inputs:
+            path = Path(raw)
+            if path.suffix.lower() == ".zip":
+                continue
+            try:
+                hits = list(source_sensitivity_hints(path, path.name))
+            except Exception:  # noqa: BLE001
+                hits = []
+            if security > 1:
+                level = SECURITY_LEVELS.get(security, str(security))
+                label = f"用户选择的批次密级：{security} {level}"
+                if label not in hits:
+                    hits.append(label)
+            if hits:
+                candidates.append((str(path), hits))
+        return candidates
+
     def _start_batch(self) -> None:
         # QThread.start() 返回后 isRunning() 可能短暂仍为 False；按钮点击也可能
         # 在同一事件循环里排队两次。显式忙标志保证一个窗口只运行一个批次。
@@ -1140,12 +1166,35 @@ class MainWindow(QMainWindow):
                 online = False
                 online_note = (missing_config_message(self.settings) +
                                "；本次关键词使用本地规则，请在设置页补齐配置后重新处理。")
+        remote_sensitive_approved: set[str] = set()
+        if online or (use_cloud and security == 1):
+            candidates = self._pending_sensitivity_candidates(security)
+            if candidates:
+                destinations: list[str] = []
+                if online:
+                    client = build_llm_client(self.settings)
+                    destinations.append(
+                        f"辅助模型：{provider_name(self.settings)} · {client.base_url} · 模型 {client.model}")
+                if use_cloud and security == 1:
+                    if str(self.mineru_service_combo.currentData() or "") in ("local_http", "local"):
+                        destinations.append("MinerU 本地/内网 HTTP：" + self.local_mineru_base_edit.text().strip())
+                    else:
+                        destinations.append("MinerU 官方云端：https://mineru.net")
+                destinations.append("仅发送本地解析后的文本/文档片段；未勾选或取消授权的文件本批次仅本地处理。")
+                try:
+                    remote_sensitive_approved = ask_sensitive_remote_approval(
+                        self, candidates, destinations="\n".join(destinations))
+                except Exception as exc:  # noqa: BLE001
+                    remote_sensitive_approved = set()
+                    self._log("敏感文件确认窗口异常：" + str(exc) + "；为安全起见全部仅本地处理。")
+                self._log("敏感性预检：" + str(len(candidates)) + " 个文件需确认；本次授予远程批准 "
+                          + ("、".join(sorted(remote_sensitive_approved)) or "0 个") + "。")
         options = BatchOptions(
             inputs=list(self.pending_inputs), output_dir=out, category=category,
             security=security, force_mineru=self.force_check.isChecked(),
             offline=offline, mineru_cloud=use_cloud, cloud_approved=cloud_approved,
             auto_online=online, remote_consent=online,
-            remote_approved=set(), remote_sensitive_approved=set(),
+            remote_approved=set(), remote_sensitive_approved=remote_sensitive_approved,
             kb_tree=self.kb_check.isChecked(), domain="",
             agent_mode=self.agent_check.isChecked())
         self.records.clear()

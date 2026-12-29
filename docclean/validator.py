@@ -287,7 +287,10 @@ class Validator:
                 self.add("03-meta", "元数据位置错误", LEVEL_FAIL,
                          "元数据必须位于目次之前", line=first_line)
         for field in metadata.fields:
-            if field.filled and not field.evidence and field.source != "manual":
+            # 缺省值（如未声明密级时的“公开”）是明确标注的默认值，不是伪造的原文证据，
+            # 也不应要求用户为它提供原文引文；人工填写仍按正常规则核查证据。
+            if (field.filled and not field.evidence
+                    and field.source not in {"manual", "default"}):
                 self.add("03-meta", "元数据缺少原文证据", LEVEL_REVIEW,
                          f"{field.name} 无证据来源", advice="人工确认该字段")
 

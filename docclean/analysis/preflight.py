@@ -129,8 +129,8 @@ def run_preflight(markdown: str, *, original_name: str, category: str,
         findings.append(_finding(
             "SENSITIVE", "内部/敏感文件提示", LEVEL_REVIEW,
             f"文档疑似含敏感标识（{('、'.join(hit_words) or '密级较高')}）；"
-            "未勾选“完全离线”时，在线模式仍会按公开文档发送文本片段",
-            advice="如材料不宜外传，请在开始处理前勾选“完全离线”；程序不再逐文件拦截"))
+            "默认保持本地处理；敏感性预检命中的文件，即使在线模式也不会自动发送到 mineru 或辅助模型",
+            advice="如材料不宜外传，请保持“完全离线”；确需远程处理时须先完成该文件的明确确认"))
     result.info["security"] = security
 
     # 7. 法规/标准版本状态

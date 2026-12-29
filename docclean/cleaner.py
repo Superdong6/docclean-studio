@@ -19,7 +19,7 @@ from .analysis.keywords import (
 from .config.defaults import SegmentRule
 from .config.defaults import CATEGORY_BY_KEY, METADATA_TEMPLATES
 from .markdown_parser import (
-    Block, HTML_TABLE_START, IMAGE_ONLY_RE, KEYWORD_RE, is_page_number_line, parse_markdown,
+    Block, HTML_TABLE_START, IMAGE_ONLY_RE, KEYWORD_RE, LIST_RE, is_page_number_line, parse_markdown,
 )
 from .markdown_tables import md_table_to_html, normalize_html_table
 from .models import ImageAsset, MetadataBlock
@@ -47,6 +47,12 @@ SUBITEM_RE = re.compile(
     r"^\s*(?:[（(][0-9一二三四五六七八九十]{1,3}[)）]|[a-zA-Z][)）]|[①-⑳])\s*")
 FRONT_DATE_RE = re.compile(
     r"^[（(]?\s*(?:\d{4}\s*[年./-]\s*\d{1,2}\s*[月./-]\s*\d{1,2}\s*日?|\d{4}-\d{2}-\d{2})")
+# 公文常见的中文序号独立短行（无 Markdown 标记时由本地结构化规则补标题）。
+# 只接受短标题；带句末标点、冒号或句号的文字仍按正文保留，避免把列举说明误判成标题。
+_CHINESE_TOP_HEADING_RE = re.compile(r"^([一二三四五六七八九十百]{1,3})、\s*(\S.*)$")
+_CHINESE_SUB_HEADING_RE = re.compile(
+    r"^([（(])([一二三四五六七八九十百]{1,3})([)）])\s*(\S.*)$")
+_HEADING_FORBIDDEN_END = tuple("。！？!?；;：:，,、")
 
 
 def _normalize_spaced_legal_number(text: str) -> str:
@@ -269,15 +275,17 @@ def _fullwidth_chars(text: str) -> str:
 
 def _clean_inline_core(text: str) -> str:
     text = ZERO_WIDTH_RE.sub("", text)
+    text = text.replace("\u00a0", " ").replace("\u3000", " ")
     text = re.sub(r"[ \t\u3000]{2,}", " ", text)
     # 标准号内部不应留空格：GB/T 1.1 — 2009 -> GB/T 1.1—2009
     text = re.sub(
         r"\b([A-Z]{2,}(?:/[A-Z]{1,3})?)\s*(\d+(?:\.\d+)*)\s*[—–-]\s*(\d{4})\b",
         r"\1 \2—\3", text)
     # OCR/排版常把中文逐字排开；中文与中文之间的空格不是语义空格，删除。
-    # 中英文之间、数字与单位之间的空格保留。
+    # 中英文之间、数字与单位之间的空格保留。旧正则的 {2,} 要两段连续
+    # 空白才能命中，单个双空格“中  文”反而删不掉；这里改为删除单个间隔。
     text = re.sub(
-        r"(?<=[\u3400-\u4dbf\u4e00-\u9fff])(?:\s+(?=[\u3400-\u4dbf\u4e00-\u9fff])){2,}",
+        r"(?<=[\u3400-\u4dbf\u4e00-\u9fff])[ \t]+(?=[\u3400-\u4dbf\u4e00-\u9fff])",
         "", text)
     text = re.sub(r"\s+([，。；：、！？])", r"\1", text)
     return text.strip()
@@ -428,6 +436,7 @@ class Cleaner:
     def _pre_normalize(self, text: str) -> tuple[str, str]:
         lines = _lines_of(text)
         out: list[str] = []
+        previous_out_blank = False
         toc_title = ""
         toc_entries: list[str] = []
         toc_seen: set[str] = set()
@@ -480,6 +489,18 @@ class Cleaner:
                         # 没有可归属条目的短行（目次说明等）也保留，不能从成果消失。
                         toc_entries.append(stripped)
                     continue
+            if not line.strip():
+                if line:
+                    self.repairs.append(Repair(idx, "清理空行空白", line, "",
+                                               "空行仅含空白字符；改为标准空行，不删除结构分隔"))
+                if previous_out_blank:
+                    self.repairs.append(Repair(idx, "清理多余空行", "", "",
+                                               "连续多个空行合并为一个段落/结构分隔空行"))
+                    continue
+                out.append("")
+                previous_out_blank = True
+                continue
+            previous_out_blank = False
             if self.options.normalize_fullwidth and re.search(r"[\uff01-\uff5e]", line):
                 new = self._fullwidth_line(line)
                 if new != line:
@@ -487,18 +508,23 @@ class Cleaner:
                                                "统一数字/字母为半角"))
                     line = new
             if self.options.fix_spacing:
-                new = _clean_inline(line)
+                new = self._clean_inline_line(line)
                 if stripped.startswith("#"):
                     # 标准标题编号规范化：G. 1 -> G.1，附录F -> 附录 F。
                     new = re.sub(r"^(#{1,6}\s+)([A-Za-z])\s*[.．]\s*(\d)",
                                  r"\1\2.\3", new)
                     new = re.sub(r"^(#{1,6}\s+)附录\s*([A-Z])",
                                  r"\1附录 \2", new)
+                    # 逐字去中文间空格后，章节标题编号与名称之间要补回恰好一个空格。
+                    new = re.sub(
+                        r"^(#{1,6}\s+)(第[一二三四五六七八九十百千零〇0-9]+[章节编篇部分条])(?=\S)",
+                        r"\1\2 ", new)
                 if new != line and new:
                     self.repairs.append(Repair(idx, "空白规范化", line.strip(), new,
                                                "合并多余空格并去除零宽字符"))
                     line = new
             out.append(line)
+            previous_out_blank = False
         toc_lines = ([toc_title] + toc_entries) if toc_title else []
         return "\n".join(out), "\n".join(toc_lines).strip()
 
@@ -506,6 +532,18 @@ class Cleaner:
     def _fullwidth_line(line: str) -> str:
         # 路径中的全角/半角字符是实际文件名的一部分，不能跟着正文一起转换。
         return _map_outside_markdown_targets(line, _fullwidth_chars)
+
+    @staticmethod
+    def _clean_inline_line(line: str) -> str:
+        """清理单行空白；保留嵌套列表的缩进（Markdown 依赖缩进表达层次）。"""
+        if not line.strip():
+            return ""
+        indent_len = len(line) - len(line.lstrip(" \t"))
+        indent, body = line[:indent_len], line[indent_len:]
+        # 只对真正的列表项保留缩进。普通正文的行首空格（OCR 排版噪声）仍然清掉。
+        if indent and LIST_RE.match(body):
+            return indent + _clean_inline(body)
+        return _clean_inline(line)
 
     # ------------------------------------------------------------------
     @staticmethod
@@ -548,6 +586,7 @@ class Cleaner:
             if (block.kind == "para" and out and out[-1].kind == "para"
                     and block.line > 0 and out[-1].line > 0
                     and not self._paragraph_ends_sentence(out[-1].text)
+                    and not self._looks_like_new_para(out[-1].text)
                     and not self._looks_like_new_para(block.text)):
                 prev = out[-1]
                 before = (prev.text.rstrip()[-60:] + "\n" + block.text.strip()[:120])
@@ -675,8 +714,7 @@ class Cleaner:
             i += 1
         return out
 
-    @staticmethod
-    def _normalize_chapter_section_levels(blocks: list[Block]) -> list[Block]:
+    def _normalize_chapter_section_levels(self, blocks: list[Block]) -> list[Block]:
         """按其真实层级确定 章/节/条 的 Markdown 标题级别。
 
         同一分类里，无节的法条仍用 `## 第一条`（与法规样例一致）；只有
@@ -688,6 +726,16 @@ class Cleaner:
         for block in blocks:
             if block.kind == "heading":
                 title = block.text.strip()
+                if self.category == "policy":
+                    chinese = self._chinese_ordinal_heading(title)
+                    if chinese:
+                        normalized, level = chinese
+                        if normalized != block.text or block.level != level:
+                            self._record_chinese_heading(block.line, block.text, normalized, level)
+                            block = Block("heading", normalized, block.line,
+                                          level=level, meta=dict(block.meta))
+                        adjusted.append(block)
+                        continue
                 m = CHAPTER_RE.match(title)
                 if m:
                     is_section = m.group(1).endswith("节")
@@ -996,7 +1044,7 @@ class Cleaner:
                 flush()
                 out.append(Block("para", stripped, block.line + offset - 1))
                 continue
-            head = self._structural_line(stripped)
+            head = self._structural_line(stripped, block.line + offset - 1)
             if head is not None:
                 flush()
                 kind, text, level = head
@@ -1010,10 +1058,52 @@ class Cleaner:
         flush_table()
         return out or [block]
 
-    def _structural_line(self, text: str):
+    def _chinese_ordinal_heading(self, text: str) -> tuple[str, int] | None:
+        """识别公文“一、指导思想”“（一）调查目的”式独立短标题（政策类启用）。
+
+        只接受短标题且拒绝句末句号/冒号/分号，避免把以中文序号开头的
+        正文引用误转结构。编号和文字原样保留；去掉编号后的多余空白。
+        """
+        if self.category != "policy":
+            return None
+        s = (text or "").strip()
+        if not s or len(s) > 48 or "\n" in s:
+            return None
+        top = _CHINESE_TOP_HEADING_RE.fullmatch(s)
+        if top:
+            num, name = top.group(1), top.group(2).strip()
+            prefix, level = f"{num}、", 2
+        else:
+            sub = _CHINESE_SUB_HEADING_RE.fullmatch(s)
+            if not sub:
+                return None
+            num, name = sub.group(2), sub.group(4).strip()
+            prefix, level = f"（{num}）", 3
+        if len(name) < 2 or len(name) > 30:
+            return None
+        if name.endswith(_HEADING_FORBIDDEN_END):
+            return None
+        if any(ch in name for ch in "。！？；!?;"):
+            return None
+        if any(ch in name for ch in ("[", "|", "<", ">", "{", "}", chr(34))):
+            return None
+        return prefix + name, level
+
+    def _record_chinese_heading(self, line: int, text: str, title: str, level: int) -> None:
+        self.repairs.append(Repair(
+            line, "中文序号标题化", text, "#" * level + " " + title,
+            "独立短行按公文中文序号层级识别为 Markdown 标题；保留原编号、文字和顺序"))
+
+    def _structural_line(self, text: str, line: int = 0):
         m = CHAPTER_RE.match(text)
         if m:
-            return ("heading", text, 2 if m.group(1).endswith("节") else 1)
+            title = m.group(1) + ((" " + m.group(2).strip()) if m.group(2).strip() else "")
+            return ("heading", title, 2 if m.group(1).endswith("节") else 1)
+        chinese = self._chinese_ordinal_heading(text)
+        if chinese:
+            title, level = chinese
+            self._record_chinese_heading(line, text, title, level)
+            return ("heading", title, level)
         if self.category in ("law", "policy", "standard"):
             m = LAW_ARTICLE_RE.match(text)
             if (m and len(m.group(1)) <= 16 and m.group(2).strip()
@@ -1042,8 +1132,14 @@ class Cleaner:
                 return [Block("heading", title, line, level=2)]
         m = CHAPTER_RE.match(text)
         if m:
-            return [Block("heading", text, line,
+            title = m.group(1) + ((" " + m.group(2).strip()) if m.group(2).strip() else "")
+            return [Block("heading", title, line,
                           level=2 if m.group(1).endswith("节") else 1)]
+        chinese = self._chinese_ordinal_heading(text)
+        if chinese:
+            title, level = chinese
+            self._record_chinese_heading(line, text, title, level)
+            return [Block("heading", title, line, level=level)]
         if self.category in ("law", "policy", "standard"):
             m = LAW_ARTICLE_RE.match(text)
             if (m and len(m.group(1)) <= 16

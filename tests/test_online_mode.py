@@ -28,13 +28,15 @@ def _record() -> DocumentRecord:
                           original_name="a.docx", suffix=".docx")
 
 
-def test_auto_online_skips_per_file_and_sensitive_confirmations():
+def test_auto_online_requires_single_file_approval_for_sensitive_material():
     processor = DocumentProcessor({})
     processor._assist_client = _Client()
     record = _record()
     options = ProcessOptions(output_dir="out", offline=False, auto_online=True)
-    assist = processor._remote_assist(options, record, sensitive=True)
-    assert assist is not None
+    assert processor._remote_assist(options, record, sensitive=True) is None
+    approved = ProcessOptions(output_dir="out", offline=False, auto_online=True,
+                              remote_sensitive_approved={"a.docx"})
+    assert processor._remote_assist(approved, record, sensitive=True) is not None
 
 
 def test_auto_online_still_stops_in_offline_mode():

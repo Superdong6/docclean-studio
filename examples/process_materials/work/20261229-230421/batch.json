@@ -1,6 +1,6 @@
 {
-  "batch_id": "20261222-021453",
-  "finished_at": "2026-12-22T02:14:53+08:00",
+  "batch_id": "20261229-230421",
+  "finished_at": "2026-12-29T23:04:21+08:00",
   "counts": {
     "total": 1,
     "通过": 0,
@@ -9,14 +9,14 @@
     "failed": 0
   },
   "output_root": "D:\\qx\\examples\\agent_output",
-  "work_root": "D:\\qx\\examples\\process_materials\\work\\20261222-021453",
+  "work_root": "D:\\qx\\examples\\process_materials\\work\\20261229-230421",
   "interrupted": false,
   "app_version": "1.0.0",
   "mineru_uploads": [],
   "agent": {
     "review": {
-      "root": "D:\\qx\\examples\\process_materials\\work\\20261222-021453\\review",
-      "index": "D:\\qx\\examples\\process_materials\\work\\20261222-021453\\review\\索引.md",
+      "root": "D:\\qx\\examples\\process_materials\\work\\20261229-230421\\review",
+      "index": "D:\\qx\\examples\\process_materials\\work\\20261229-230421\\review\\索引.md",
       "items": [
         {
           "index": 1,
@@ -26,12 +26,12 @@
           "status": "需人工复核",
           "finding_count": 5,
           "output_dir": "D:\\qx\\examples\\agent_output\\TD112-1-20170427-中华人民共和国测绘法",
-          "audit_dir": "D:\\qx\\examples\\process_materials\\work\\20261222-021453\\jobs\\001-sample\\audit",
+          "audit_dir": "D:\\qx\\examples\\process_materials\\work\\20261229-230421\\jobs\\001-sample\\audit",
           "zip_path": ""
         }
       ]
     },
-    "metrics": "D:\\qx\\examples\\process_materials\\work\\20261222-021453\\批次指标.json"
+    "metrics": "D:\\qx\\examples\\process_materials\\work\\20261229-230421\\批次指标.json"
   },
   "records": [
     {
@@ -173,15 +173,24 @@
             "source": "empty",
             "machine_translated": false,
             "needs_review": false
+          },
+          {
+            "name": "密级",
+            "value": "公开",
+            "evidence": "",
+            "confidence": 0.0,
+            "source": "default",
+            "machine_translated": false,
+            "needs_review": false
           }
         ]
       },
       "raw_markdown": "# 中华人民共和国测绘法\n\n（2017年4月27日第十二届全国人民代表大会常务委员会第二十七次会议修订）\n\n发布日期：2017年4月27日\n\n发布单位：全国人民代表大会常务委员会\n\n# 第一章 总则\n\n## 第一条\n\n为了加强测绘管理，促进测绘事业发展，保障测绘事业为经济建设、国防建设和社会发展服务，制定本法。\n\n## 第二条\n\n在中华人民共和国领域和中华人民共和国管辖的其他海域从事测绘活动，应当遵守本法。\n\n# 第二章 测绘基准\n\n国家设立和采用全国统一的大地基准、高程基准、深度基准和重力基准。\n\n<table>\n  <caption>表1 测绘基准一览表</caption>\n  <thead>\n    <tr>\n      <th>基准名称</th>\n      <th>用途</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>大地基准</td>\n      <td>定位</td>\n    </tr>\n    <tr>\n      <td>高程基准</td>\n      <td>高程</td>\n    </tr>\n  </tbody>\n</table>\n\n图1 测绘示意图\n\n![图1](images/sample-图1.png)\n\n常见符号：± ≤ ≥ ∑ ∫ α β，藏文：ཀྲུང་གོ\n",
-      "cleaned_markdown": "中文名称：中华人民共和国测绘法  \n英文名称：  \n发布日期：2017-04-27  \n实施日期：  \n发布单位：全国人民代表大会常务委员会  \n修订状态：2017-04-27 修订  \n适用范围：  \n引用标准：\n\n**修订情况**  \n（2017年4月27日第十二届全国人民代表大会常务委员会第二十七次会议修订）  \n发布日期：2017年4月27日  \n\n# 第一章 总则\n**总则**  \n## 第一条\n**立法目的**  \n为了加强测绘管理，促进测绘事业发展，保障测绘事业为经济建设、国防建设和社会发展服务，制定本法。  \n\n## 第二条\n**适用范围**  \n在中华人民共和国领域和中华人民共和国管辖的其他海域从事测绘活动，应当遵守本法。  \n\n# 第二章 测绘基准\n**测绘基准**  \n国家设立和采用全国统一的大地基准、高程基准、深度基准和重力基准。  \n\n**测绘基准一览表**  \n<table>\n<caption>表1 测绘基准一览表</caption>\n<thead>\n<tr>\n<th>基准名称</th>\n<th>用途</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>大地基准</td>\n<td>定位</td>\n</tr>\n<tr>\n<td>高程基准</td>\n<td>高程</td>\n</tr>\n</tbody>\n</table>\n\n**测绘示意图**  \n![图1 测绘示意图](images/中华人民共和国测绘法-图1.jpg)\n\n常见符号：± ≤ ≥ ∑ ∫ α β，藏文：ཀྲུང་གོ\n",
+      "cleaned_markdown": "中文名称：中华人民共和国测绘法  \n英文名称：  \n发布日期：2017-04-27  \n实施日期：  \n发布单位：全国人民代表大会常务委员会  \n修订状态：2017-04-27 修订  \n适用范围：  \n引用标准：  \n密级：公开\n\n**修订情况**  \n（2017年4月27日第十二届全国人民代表大会常务委员会第二十七次会议修订）发布日期：2017年4月27日发布单位：全国人民代表大会常务委员会  \n\n# 第一章 总则\n**总则**  \n## 第一条\n**立法目的**  \n为了加强测绘管理，促进测绘事业发展，保障测绘事业为经济建设、国防建设和社会发展服务，制定本法。  \n\n## 第二条\n**适用范围**  \n在中华人民共和国领域和中华人民共和国管辖的其他海域从事测绘活动，应当遵守本法。  \n\n# 第二章 测绘基准\n**测绘基准**  \n国家设立和采用全国统一的大地基准、高程基准、深度基准和重力基准。  \n\n**测绘基准一览表**  \n<table>\n<caption>表1 测绘基准一览表</caption>\n<thead>\n<tr>\n<th>基准名称</th>\n<th>用途</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>大地基准</td>\n<td>定位</td>\n</tr>\n<tr>\n<td>高程基准</td>\n<td>高程</td>\n</tr>\n</tbody>\n</table>\n\n**测绘示意图**  \n![图1 测绘示意图](images/中华人民共和国测绘法-图1.jpg)\n\n常见符号：± ≤ ≥ ∑ ∫ α β，藏文：ཀྲུང་གོ\n",
       "images": [
         {
-          "source": "D:\\qx\\examples\\process_materials\\work\\20261222-021453\\jobs\\001-sample\\images\\sample-图1.png",
-          "stored": "D:\\qx\\examples\\process_materials\\work\\20261222-021453\\jobs\\001-sample\\images\\中华人民共和国测绘法-图1.jpg",
+          "source": "D:\\qx\\examples\\process_materials\\work\\20261229-230421\\jobs\\001-sample\\images\\sample-图1.png",
+          "stored": "D:\\qx\\examples\\process_materials\\work\\20261229-230421\\jobs\\001-sample\\images\\中华人民共和国测绘法-图1.jpg",
           "relative": "images/中华人民共和国测绘法-图1.jpg",
           "caption": "图1 测绘示意图",
           "kind": "figure",
@@ -360,7 +369,7 @@
         ]
       },
       "output_dir": "D:\\qx\\examples\\agent_output\\TD112-1-20170427-中华人民共和国测绘法",
-      "audit_dir": "D:\\qx\\examples\\process_materials\\work\\20261222-021453\\jobs\\001-sample\\audit",
+      "audit_dir": "D:\\qx\\examples\\process_materials\\work\\20261229-230421\\jobs\\001-sample\\audit",
       "base_name": "TD112-1-20170427-中华人民共和国测绘法",
       "cloud_uploads": [],
       "repair_log": [
@@ -487,8 +496,15 @@
           "line": 5,
           "action": "合并段落碎片",
           "before": "（2017年4月27日第十二届全国人民代表大会常务委员会第二十七次会议修订）\n发布日期：2017年4月27日",
-          "after": "（2017年4月27日第十二届全国人民代表大会常务委员会第二十七次会议修订）\n发布日期：2017年4月27日",
-          "reason": "OCR 将同一句话拆成多个段落；按缺句末标点边界合并，未改写文字"
+          "after": "（2017年4月27日第十二届全国人民代表大会常务委员会第二十七次会议修订）发布日期：2017年4月27日",
+          "reason": "OCR 将同一句话按视觉行拆成多个段落；连续合并至句末并仅去除软换行，未改写文字"
+        },
+        {
+          "line": 7,
+          "action": "合并段落碎片",
+          "before": "（2017年4月27日第十二届全国人民代表大会常务委员会第二十七次会议修订）发布日期：2017年4月27日\n发布单位：全国人民代表大会常务委员会",
+          "after": "（2017年4月27日第十二届全国人民代表大会常务委员会第二十七次会议修订）发布日期：2017年4月27日发布单位：全国人民代表大会常务委员会",
+          "reason": "OCR 将同一句话按视觉行拆成多个段落；连续合并至句末并仅去除软换行，未改写文字"
         },
         {
           "line": 45,
@@ -503,13 +519,6 @@
           "before": "中华人民共和国测绘法",
           "after": "",
           "reason": "标题已进入元数据区，正文不再重复"
-        },
-        {
-          "line": 7,
-          "action": "封面字段并入元数据",
-          "before": "发布单位：全国人民代表大会常务委员会",
-          "after": "",
-          "reason": "该字段已进入元数据区，正文不再重复"
         },
         {
           "line": 45,
@@ -570,6 +579,7 @@
           "confidence": 0.7
         }
       ],
+      "sensitivity_guard": [],
       "ai_usage": [],
       "web_cleanup": {
         "detected": false,
@@ -578,15 +588,15 @@
         "metadata": {}
       },
       "cache_hit": false,
-      "duration_sec": 0.094,
+      "duration_sec": 0.137,
       "timings": {
-        "convert_ms": 24,
-        "analyze_ms": 3,
+        "convert_ms": 45,
+        "analyze_ms": 6,
         "model_ms": 0,
-        "clean_ms": 47,
-        "validate_ms": 12,
-        "package_ms": 4,
-        "total_ms": 92
+        "clean_ms": 58,
+        "validate_ms": 14,
+        "package_ms": 8,
+        "total_ms": 136
       },
       "resumed": false
     }

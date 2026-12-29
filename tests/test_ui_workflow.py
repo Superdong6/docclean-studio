@@ -579,3 +579,79 @@ def test_provider_controls_persist_selected_local_qwen_and_http_mineru(window):
     assert saved["qwen"]["model"] == "qwen-unit-test"
     assert saved["mineru"]["service"] == "local_http"
     assert saved["mineru"]["local"]["base_url"] == "http://127.0.0.1:18093"
+
+
+def test_sensitive_approval_dialog_defaults_unchecked_and_batch_gets_only_explicit_names(
+        tmp_path, monkeypatch, window, sample_docx):
+    """敏感文件只能由界面逐文件明确批准；默认不勾选，取消不会授予远程。"""
+    from docx import Document
+
+    import docclean.ui.main_window as mw
+    from docclean.ui.remote_consent import SensitiveRemoteApprovalDialog
+
+    secret = tmp_path / "内部资料.docx"
+    document = Document()
+    document.add_paragraph("内部资料")
+    document.add_paragraph("本文件不得外传。")
+    document.save(str(secret))
+
+    dialog = SensitiveRemoteApprovalDialog(
+        window, [(str(secret), ["强敏感性标识：内部资料", "强敏感性标识：不得外传"])],
+        destinations="辅助模型：DeepSeek · https://api.deepseek.com · 模型 deepseek-flash")
+    assert [box.isChecked() for _path, box in dialog.rows] == [False]
+    assert dialog.approved_names == set()
+    dialog.rows[0][1].setChecked(True)
+    dialog._accept()
+    assert dialog.approved_names == {secret.name}  # 仅文件名，不含目录
+
+    captured: dict = {}
+    seen: dict = {}
+
+    class Signal:
+        def connect(self, *args, **kwargs):
+            pass
+
+    class FakeWorker:
+        def __init__(self, settings, options):
+            captured["options"] = options
+            self.event = Signal()
+            self.completed = Signal()
+            self.failed = Signal()
+
+        def start(self):
+            captured["started"] = True
+
+        def isRunning(self):
+            return False
+
+    fake_client = SimpleNamespace(
+        base_url="https://api.deepseek.com", model="deepseek-flash",
+        configured=lambda: True)
+
+    def fake_ask(parent, candidates, *, destinations):
+        seen["candidates"] = candidates
+        seen["destinations"] = destinations
+        return {"内部资料.docx"}
+
+    monkeypatch.setattr(mw, "BatchWorker", FakeWorker)
+    monkeypatch.setattr(mw, "build_llm_client", lambda *args, **kwargs: fake_client)
+    monkeypatch.setattr(mw, "ask_sensitive_remote_approval", fake_ask)
+    window.offline_check.setChecked(False)
+    window.cloud_check.setChecked(False)
+    window.agent_check.setChecked(False)
+    window.sec_combo.setCurrentIndex(window.sec_combo.findData(1))
+    window._add_inputs([str(secret)])
+    window.out_edit.setText(str(tmp_path / "out"))
+    try:
+        window._start_batch()
+        assert captured.get("started") is True
+        assert captured["options"].remote_sensitive_approved == {"内部资料.docx"}
+        assert captured["options"].auto_online is True
+        assert seen["candidates"] and "强敏感性标识：内部资料" in seen["candidates"][0][1]
+        assert "强敏感性标识：不得外传" in seen["candidates"][0][1]
+        assert "DeepSeek" in seen["destinations"] and "deepseek-flash" in seen["destinations"]
+        assert "未勾选或取消授权的文件" in seen["destinations"]
+        window._on_batch_done(SimpleNamespace(batch_id="fake-sensitive"))
+    finally:
+        window._batch_busy = False
+        window.worker = None

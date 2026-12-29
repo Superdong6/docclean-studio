@@ -213,7 +213,7 @@ class DocumentRecord:
     category: str = ""
     confidence: float = 0.0
     title: str = ""
-    security: int = 2
+    security: int = 1
     publish_date: str = ""
     status: str = "待处理"
     message: str = ""
@@ -236,6 +236,8 @@ class DocumentRecord:
     keyword_index: list[dict] = field(default_factory=list)
     force_mineru: bool = False
     manual_remote_approval: bool = False
+    # 上传前敏感性提示（仅命中类别，绝不存原文/凭据值）。默认公开不等于可外传。
+    sensitivity_guard: list[str] = field(default_factory=list)
     ai_usage: list[dict] = field(default_factory=list)
     web_cleanup: dict = field(default_factory=dict)
     # 智能体批处理：转换缓存命中、整篇处理耗时、断点续跑复用。
@@ -274,6 +276,7 @@ class DocumentRecord:
             "cloud_uploads": self.cloud_uploads,
             "repair_log": self.repair_log,
             "keyword_index": self.keyword_index,
+            "sensitivity_guard": self.sensitivity_guard,
             "ai_usage": self.ai_usage,
             "web_cleanup": self.web_cleanup,
             "cache_hit": self.cache_hit,
@@ -295,7 +298,7 @@ class DocumentRecord:
             category=data.get("category", ""),
             confidence=float(data.get("confidence", 0) or 0),
             title=data.get("title", ""),
-            security=int(data.get("security", 2) or 2),
+            security=int(data.get("security", 1) or 1),
             publish_date=data.get("publish_date", ""),
             status=data.get("status", "待处理"),
             message=data.get("message", ""),
@@ -307,6 +310,7 @@ class DocumentRecord:
             cloud_uploads=data.get("cloud_uploads", []) or [],
             repair_log=data.get("repair_log", []) or [],
             keyword_index=data.get("keyword_index", []) or [],
+            sensitivity_guard=data.get("sensitivity_guard", []) or [],
             ai_usage=data.get("ai_usage", []) or [],
             web_cleanup=data.get("web_cleanup", {}) or {},
             cache_hit=bool(data.get("cache_hit", False)),
