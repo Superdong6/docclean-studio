@@ -169,7 +169,11 @@
           </div>
           <div class="compare-grid">
             <div class="code-panel">
-              <h4>原始解析文本（未清洗，只读）</h4>
+              <div class="pane-heading">
+                <h4 id="rawHeading">原始解析文本（未清洗，只读）</h4>
+                <a id="rawPdfLink" class="tiny-link" target="_blank" rel="noopener" hidden>新窗口打开 PDF ↗</a>
+              </div>
+              <iframe id="rawPdf" class="pdf-preview" title="原始 PDF 预览" hidden></iframe>
               <pre id="rawText" class="lineText" tabindex="0"></pre>
             </div>
             <div class="code-panel">

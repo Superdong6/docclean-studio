@@ -194,6 +194,9 @@ label.check small { display: block; color: var(--muted); font-size: .77rem; line
 .code-panel > h4 { margin: 2px 2px 7px; color: #344f72; font-size: .82rem; }
 .lineText, .editor-wrap, .preview-pane { height: min(68vh, 690px); min-height: 380px; border: 1px solid #d4dfec; border-radius: 6px; background: #fff; }
 .lineText { margin: 0; overflow: auto; padding: 10px 12px; font: .78rem/1.7 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+.pane-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.pane-heading h4 { margin: 2px 2px 7px; color: #344f72; font-size: .82rem; }
+.pdf-preview { display: block; width: 100%; height: min(68vh, 690px); min-height: 380px; border: 1px solid #d4dfec; border-radius: 6px; background: #fff; }
 .lineno { display: inline-block; width: 2.6em; margin-right: .6em; color: #8fa0b4; text-align: right; user-select: none; }
 .editor-wrap { display: flex; overflow: hidden; background: #fff; }
 .gutter { flex: 0 0 42px; overflow: hidden; padding: 10px 4px 10px 0; text-align: right; font: .78rem/1.7 var(--mono); color: #8fa0b4; background: #f7f9fc; border-right: 1px solid #e3eaf3; user-select: none; white-space: pre; }
@@ -255,7 +258,7 @@ pre { font-family: var(--mono); }
   .sidebar { position: static; max-height: 300px; }
   .topbar { padding: 10px 14px; }
   .compare-grid { grid-template-columns: 1fr; }
-  .lineText, .editor-wrap { height: 500px; }
+  .lineText, .editor-wrap, .pdf-preview { height: 500px; }
   .panel { padding: 15px 14px; }
 }
 @media (max-width: 620px) {

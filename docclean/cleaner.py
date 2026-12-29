@@ -21,7 +21,7 @@ from .config.defaults import CATEGORY_BY_KEY, METADATA_TEMPLATES
 from .markdown_parser import (
     Block, HTML_TABLE_START, IMAGE_ONLY_RE, KEYWORD_RE, LIST_RE, is_page_number_line, parse_markdown,
 )
-from .markdown_tables import md_table_to_html, normalize_html_table
+from .markdown_tables import md_table_to_html, normalize_html_table, split_inline_table_notes
 from .models import ImageAsset, MetadataBlock
 from .utils import (
     count_cjk, is_document_routing_line, safe_filename, split_sentences,
@@ -276,18 +276,19 @@ def _fullwidth_chars(text: str) -> str:
 def _clean_inline_core(text: str) -> str:
     text = ZERO_WIDTH_RE.sub("", text)
     text = text.replace("\u00a0", " ").replace("\u3000", " ")
+    # 先去掉中文之间成串的排版空白（"第二段  文字"），再统一其他多空格。
+    # 只删两个以上：像《环境影响评价技术导则 总纲》里的单个空格是标准
+    # 名称的一部分，不能当成 OCR 空白一起删掉。
+    text = re.sub(r"(?<=[\u3400-\u4dbf\u4e00-\u9fff])[ \t]{2,}(?=[\u3400-\u4dbf\u4e00-\u9fff])", "", text)
     text = re.sub(r"[ \t\u3000]{2,}", " ", text)
     # 标准号内部不应留空格：GB/T 1.1 — 2009 -> GB/T 1.1—2009
     text = re.sub(
         r"\b([A-Z]{2,}(?:/[A-Z]{1,3})?)\s*(\d+(?:\.\d+)*)\s*[—–-]\s*(\d{4})\b",
         r"\1 \2—\3", text)
-    # OCR/排版常把中文逐字排开；中文与中文之间的空格不是语义空格，删除。
-    # 中英文之间、数字与单位之间的空格保留。旧正则的 {2,} 要两段连续
-    # 空白才能命中，单个双空格“中  文”反而删不掉；这里改为删除单个间隔。
-    text = re.sub(
-        r"(?<=[\u3400-\u4dbf\u4e00-\u9fff])[ \t]+(?=[\u3400-\u4dbf\u4e00-\u9fff])",
-        "", text)
+    # 中英文之间、数字与单位之间的空格保留；不再把单个中文间空格
+    # 当作噪声删除（标准名可能依赖它），成串空白已在上方安全清掉。
     text = re.sub(r"\s+([，。；：、！？])", r"\1", text)
+    text = re.sub(r"(?<=[，。；：、！？])[ \t]+(?=[\u3400-\u4dbf\u4e00-\u9fff])", "", text)
     return text.strip()
 
 
@@ -374,7 +375,14 @@ class Cleaner:
             if meta_text:
                 parts.append(meta_text)
         if removed_toc:
-            toc_block = removed_toc
+            # 目次条目逐行独立。原实现只有裸换行，CommonMark 会把所有条目
+            # 渲染成同一段；这里只补行尾两个空格的硬换行，不改条目和顺序。
+            toc_lines = removed_toc.split("\n")
+            toc_lines = [
+                toc_lines[0],
+                *[ln.rstrip() + "  " if ln.strip() else "" for ln in toc_lines[1:]],
+            ]
+            toc_block = "\n".join(toc_lines)
             if self.category == "standard":
                 first, _, rest = toc_block.partition("\n")
                 m = re.match(r"^(#{1,6}\s*)(目\s*次|目\s*录|contents?)\s*$",
@@ -571,6 +579,12 @@ class Cleaner:
             return True
         return False
 
+    @staticmethod
+    def _is_reference_section_heading(text: str) -> bool:
+        """规范性引用文件/引用标准/参考文献内的每条标准都是独立条目。"""
+
+        return bool(re.fullmatch(r"(?:规范性引用文件|引用标准|参考文献)", strip_numbering(text).strip()))
+
     def _merge_paragraph_fragments(self, blocks: list[Block]) -> list[Block]:
         """合并 MinerU 按排版行拆开的同段碎片（前一碎片没有句末标点才跨块合并）。
 
@@ -582,7 +596,17 @@ class Cleaner:
         合并只删除排版换行/在英文单词之间补一个空格，不改动任何字词。
         """
         out: list[Block] = []
+        in_reference_section = False
         for block in blocks:
+            if block.kind == "heading":
+                # 引用文件条目通常没有句号，若参与碎片合并会被粘成一整段，
+                # 丢失每条标准的边界。引用章节之内保持每个条目为独立段落。
+                in_reference_section = self._is_reference_section_heading(block.text)
+                out.append(block)
+                continue
+            if in_reference_section:
+                out.append(block)
+                continue
             if (block.kind == "para" and out and out[-1].kind == "para"
                     and block.line > 0 and out[-1].line > 0
                     and not self._paragraph_ends_sentence(out[-1].text)
@@ -875,6 +899,7 @@ class Cleaner:
             if block.text.lstrip().lower().startswith("<table"):
                 # MinerU 常输出 <table><tr><td>；补 thead/tbody 与表头 th 后再做结构校验。
                 normalized = normalize_html_table(block.text)
+                normalized = split_inline_table_notes(normalized)
                 if normalized != block.text:
                     self.repairs.append(Repair(
                         block.line, "表格结构规范化", block.text[:80],
@@ -1698,12 +1723,18 @@ class Cleaner:
             return blocks
         cover = blocks[:first_body]
         cover_text = "\n".join(b.text.strip() for b in cover if b.text.strip())
-        if not re.search(
+        has_cover_marker = bool(re.search(
                 r"(?:ICS|CCS|备案号|中华人民共和国.{0,8}标准"
                 r"|中国地质调查局地质调查技术标准"
                 r"|(?:DD|DB|GB|GB/T|CH|DZ|TD)\s*\d{2,6}(?:[.\-]\d+)*"
                 r"|\d{4}\s*年\s*\d{1,2}\s*月)",
-                cover_text):
+                cover_text))
+        # 扫描件封面常把标准号的数字识别成“□”，上面的号码正则不再命中。
+        # 若前面确有发布/实施版头且随后进入“前言/范围”等正文，仍判为封面；
+        # 仅删除这些前置版式块，不删正文。
+        if not has_cover_marker and re.search(r"(?:发布|实施)", cover_text):
+            has_cover_marker = True
+        if not has_cover_marker:
             return blocks
         self.repairs.append(Repair(
             cover[0].line, "删除标准封面版式", cover_text[:500], "",
@@ -1713,15 +1744,39 @@ class Cleaner:
         title = re.sub(r"\s+", "", title_field.value) if title_field else ""
         if not title:
             return blocks
+
+        def title_key(value: str) -> str:
+            return re.sub(r"[\s—–\-]+", "", value).lower()
+
+        wanted = title_key(title)
         out: list[Block] = []
-        for block in blocks:
-            if block.kind == "heading" and \
-                    re.sub(r"\s+", "", strip_numbering(block.text)) == title:
-                self.repairs.append(Repair(
-                    block.line, "删除重复标题", block.text, "",
-                    "与元数据中文名称重复，正文不再重复标题"))
-                continue
+        idx = 0
+        while idx < len(blocks):
+            block = blocks[idx]
+            if block.kind == "heading":
+                bare = title_key(strip_numbering(block.text).strip())
+                nxt = blocks[idx + 1] if idx + 1 < len(blocks) else None
+                exact = bare == wanted
+                # OCR 重复页眉/副题可能只是完整题名的一部分，且下面没有任何
+                # 正文就转入下一个章节；这种孤立题名不能占一个空标题。
+                # 常见标题副题尾部会多/少“技术规范/导则”等类型词，取词干
+                # 再比对；只在没有正文且下一块仍是标题时删除，避免误删真标题。
+                bare_core = re.sub(r"(?:技术)?(?:规范|规程|标准|导则|指南)$", "", bare)
+                orphan_variant = (
+                    bool(bare_core) and len(bare_core) >= 6 and nxt is not None
+                    and nxt.kind == "heading"
+                    and (wanted.endswith(bare_core) or wanted.startswith(bare_core)
+                         or bare_core in wanted or wanted in bare_core)
+                )
+                if exact or orphan_variant:
+                    self.repairs.append(Repair(
+                        block.line, "删除重复标题" if exact else "删除重复标题变体",
+                        block.text, "",
+                        "与元数据中文名称重复且无正文的标题块，正文不再重复"))
+                    idx += 1
+                    continue
             out.append(block)
+            idx += 1
         return out
 
     # ------------------------------------------------------------------

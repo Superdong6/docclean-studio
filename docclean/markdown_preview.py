@@ -31,6 +31,7 @@ INLINE_IMAGE_RE = re.compile(r"!\[([^\]]*)\]\(([^)\n]+)\)")
 BOLD_RE = re.compile(r"\*\*(.+?)\*\*|__(.+?)__")
 ITALIC_RE = re.compile(r"(?<!\*)\*([^*\n]+?)\*(?!\*)")
 STRIKE_RE = re.compile(r"~~(.+?)~~")
+TOC_LEADER_RE = re.compile(r"(?:…{2,}|\.{2,}|·{2,})\s*[0-9IVXLCivxlcIVXLCDM]+\s*$")
 
 HTML_BLOCK_TAGS = ("table", "figure", "div", "section", "p", "ul", "ol",
                    "blockquote", "details", "hr", "img", "pre")
@@ -324,6 +325,10 @@ def _paragraph(lines: list[str], idx: int) -> tuple[str, int]:
             break
         if _is_block_start(line) and i == idx:
             break
+        # 旧版本清洗出的目次条目没有行尾硬换行；渲染时识别点引导线并补
+        # 换行，避免 CommonMark 把整个目次合成一段。源 Markdown 不改。
+        if rendered and TOC_LEADER_RE.search(line) and not rendered[-1].endswith("<br>"):
+            rendered[-1] += "<br>"
         hard = line.endswith("  ") or line.endswith("\\")
         if (not hard and re.match(r"^\*\*[^*]+\*\*$", line.strip())
                 and i + 1 < len(lines) and lines[i + 1].strip()):

@@ -43,8 +43,9 @@ def test_policy_chinese_ordinal_headings_get_real_levels_and_keywords():
     assert "摸清现状，发现问题，提出对策措施，形成可复制可推广的经验。" in md
     heading_repairs = [r for r in result.repairs if r.action == "中文序号标题化"]
     assert len(heading_repairs) == 3
-    assert any("一、 指导思想" in r.before and "## 一、指导思想" in r.after for r in heading_repairs)
-    assert any("（一） 调查目的" in r.before and "### （一）调查目的" in r.after for r in heading_repairs)
+    # 编号后的空格会先按中文标点空白规则规整；报错定位仍能对应清洗后 Markdown。
+    assert any("一、指导思想" in r.before and "## 一、指导思想" in r.after for r in heading_repairs)
+    assert any("调查目的" in r.before and "### （一）调查目的" in r.after for r in heading_repairs)
 
 
 def test_sentence_like_enumerated_text_is_not_turned_into_a_heading():
@@ -110,3 +111,10 @@ def test_whitespace_cleanup_repairs_and_structure_preservation():
     # 公式和表格结构仍完整。
     assert "$$\na + b\n$$" in md
     assert "<table>" in md and "<td>甲乙</td>" in md and "</table>" in md
+
+def test_standard_name_single_space_is_preserved_but_double_cjk_space_is_removed():
+    raw = ("HJ 2.1 建设项目环境影响评价技术导则 总纲\n\n"
+           "本标准  引用了下列文件， 中文  标题。\n")
+    _, result = _result(raw, "standard")
+    assert "环境影响评价技术导则 总纲" in result.markdown
+    assert "本标准引用了下列文件，中文标题。" in result.markdown

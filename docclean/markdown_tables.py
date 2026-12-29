@@ -129,27 +129,49 @@ def validate_html_table(fragment: str) -> HtmlTableInfo:
     info.rows = len(rows)
     widths: list[int] = []
     header_rows = 0
+    # 用一张占用表按实际布局核对。上一行的 rowspan 在后续行占用列位，
+    # 不能把“本行只写了剩余单元格”误判为少列；反过来也能发现真正的空洞。
+    occupied: dict[int, set[int]] = {}
     for r_idx, row in enumerate(rows):
         cells = re.findall(r"<(th|td)\b([^>]*)>", row, re.IGNORECASE)
-        width = 0
+        col = 0
         for tag, attrs in cells:
-            span = 1
+            while col in occupied.get(r_idx, set()):
+                col += 1
+            col_span = 1
+            row_span = 1
             for name, value in CELL_SPAN_RE.findall(attrs or ""):
-                info.spans.append((name.lower(), int(value)))
-                if int(value) < 1:
+                span = int(value)
+                info.spans.append((name.lower(), span))
+                if span < 1:
                     info.issues.append(TableIssue("fail", f"{name} 值非法：{value}", r_idx + 1))
-                if name.lower() == "colspan":
-                    span = int(value)
-            width += span
+                if name.lower() == "colspan" and span >= 1:
+                    col_span = span
+                if name.lower() == "rowspan" and span >= 1:
+                    row_span = span
+            if r_idx + row_span > len(rows):
+                info.issues.append(TableIssue(
+                    "review", f"rowspan={row_span} 超出表格末尾", r_idx + 1, col + 1))
+            for dr in range(row_span):
+                for dc in range(col_span):
+                    occupied.setdefault(r_idx + dr, set()).add(col + dc)
+            col += col_span
         if cells and all(tag.lower() == "th" for tag, _ in cells):
             header_rows += 1
             info.header_cells += len(cells)
         else:
             info.body_cells += len(cells)
+        row_occ = occupied.get(r_idx, set())
+        width = max(row_occ) + 1 if row_occ else 0
+        holes = [c for c in range(width) if c not in row_occ]
+        if holes and cells:
+            info.issues.append(TableIssue(
+                "review", f"第{r_idx + 1}行单元格不连续，缺第 {', '.join(str(c + 1) for c in holes)} 列",
+                r_idx + 1))
         widths.append(width)
     info.columns = max(widths) if widths else 0
     if len(set(widths)) > 1 and info.columns > 1:
-        detail = ", ".join(f"第{i + 1}行列数={w}" for i, w in enumerate(widths))
+        detail = ", ".join(f"第{i + 1}行列宽={w}" for i, w in enumerate(widths))
         info.issues.append(TableIssue("review", f"表格列数不一致（{detail}）"))
     if header_rows == 0:
         info.issues.append(TableIssue("review", "表格缺少表头行 <th>"))
@@ -174,6 +196,65 @@ def wrap_caption_html(caption: str, body: str) -> str:
         return body
     insert_at = m.end()
     return body[:insert_at] + f"\n  <caption>{cap}</caption>" + body[insert_at:]
+
+
+_TABLE_CELL_RE = re.compile(r"<(t[dh])\b([^>]*)>(.*?)</\1\s*>", re.IGNORECASE | re.DOTALL)
+_NOTE_NUMBER_RE = re.compile(r"注\s*([0-9０-９]{1,2}|[一二三四五六七八九十]{1,3})\s*[:：]")
+_NOTE_FIELD_RE = re.compile(
+    r"(?:单位负责人|填表人|填表单位|填报人|制表人|审核人|批准人|报出日期|联系电话)\s*[:：]")
+
+
+def _note_number(text: str) -> int | None:
+    value = text.strip().translate(str.maketrans("０１２３４５６７８９", "0123456789"))
+    if value.isdigit():
+        return int(value)
+    digits = {c: i + 1 for i, c in enumerate("一二三四五六七八九")}
+    if value == "十":
+        return 10
+    if "十" in value:
+        left, _, right = value.partition("十")
+        return digits.get(left, 1) * 10 + (digits.get(right, 0) if right else 0)
+    return digits.get(value)
+
+
+def _split_inline_table_notes(content: str) -> str:
+    """把 OCR 压进一个单元格的多条表注/签署栏用 <br> 分开。
+
+    只插入换行标记，不改动任何文字或数值。编号表注仅在出现至少两条且
+    数字连续时断行，避免把普通正文中的“注1：”误当备注；签署栏标签出现
+    在单元格其他文字之后时断行。重复的 <br> 不会再加。
+    """
+
+    positions: list[int] = []
+    notes = list(_NOTE_NUMBER_RE.finditer(content))
+    if len(notes) >= 2:
+        numbers = [_note_number(m.group(1)) for m in notes]
+        if all(n is not None for n in numbers) and all(
+                numbers[i] == numbers[i - 1] + 1 for i in range(1, len(numbers))):
+            positions.extend(m.start() for m in notes[1:])
+    positions.extend(m.start() for m in _NOTE_FIELD_RE.finditer(content) if m.start() > 0)
+    for pos in sorted(set(positions), reverse=True):
+        before = content[:pos].rstrip()
+        if not before or before.lower().endswith(("<br>", "<br/>", "<br />")):
+            continue
+        content = before + "<br>" + content[pos:].lstrip()
+    return content
+
+
+def split_inline_table_notes(fragment: str) -> str:
+    """对 HTML 表格每个单元格补上被 OCR 粘连的表注/签署栏换行。"""
+
+    text = fragment or ""
+    if "<table" not in text.lower() or "<td" not in text.lower():
+        return fragment
+
+    def repl(match: re.Match) -> str:
+        content = _split_inline_table_notes(match.group(3))
+        if content == match.group(3):
+            return match.group(0)
+        return f"<{match.group(1)}{match.group(2)}>{content}</{match.group(1)}>"
+
+    return _TABLE_CELL_RE.sub(repl, text)
 
 
 def normalize_html_table(fragment: str) -> str:
@@ -201,6 +282,10 @@ def normalize_html_table(fragment: str) -> str:
     body = inner.replace(caption, "", 1) if caption else inner
     rows = re.findall(r"<tr\b[^>]*>.*?</tr>", body, re.IGNORECASE | re.DOTALL)
     if not rows:
+        return fragment
+    # 若 <table> 内除行与 caption 外还有说明文字、colgroup 等结构，按原样
+    # 保留并交给质检，不为了补表头而丢掉表格内的任何内容。
+    if re.sub(r"<tr\b[^>]*>.*?</tr>", "", body, flags=re.IGNORECASE | re.DOTALL).strip():
         return fragment
     first = rows[0]
     if "<th" not in first.lower():

@@ -2,7 +2,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from docclean.markdown_tables import md_table_to_html, validate_html_table
+from docclean.markdown_tables import (
+    md_table_to_html,
+    normalize_html_table,
+    split_inline_table_notes,
+    validate_html_table,
+)
 
 
 def test_markdown_table_to_html():
@@ -25,6 +30,45 @@ def test_rowspan_colspan_preserved():
     assert info.has_caption and info.caption == "测试表"
     assert len(info.spans) >= 2
     assert not [i for i in info.issues if i.severity == "fail"]
+
+
+def test_rowspan_occupancy_does_not_report_missing_columns():
+    html = (
+        '<table><caption>合并表</caption><thead><tr><th colspan="2">项目</th></tr></thead>'
+        '<tbody><tr><td rowspan="2">甲</td><td>1</td></tr><tr><td>2</td></tr></tbody></table>'
+    )
+    info = validate_html_table(html)
+    assert info.columns == 2
+    assert not [issue for issue in info.issues
+                if "列数不一致" in issue.message or "单元格不连续" in issue.message]
+    assert not [issue for issue in info.issues if issue.severity == "fail"]
+
+
+def test_rowspan_overflow_gets_a_review_finding():
+    html = ('<table><caption>溢出</caption><thead><tr><th>列</th></tr></thead>'
+            '<tbody><tr><td rowspan="2">值</td></tr></tbody></table>')
+    issues = validate_html_table(html).issues
+    assert any(i.severity == "review" and "rowspan=2 超出表格末尾" in i.message
+               for i in issues)
+
+
+def test_inline_table_notes_split_into_breaks_without_changing_text():
+    raw = (
+        '<table><tr><td>姓名</td><td>值</td></tr><tr><td>张三</td>'
+        '<td>单位负责人：张三 填表人：李四    注1:甲 注2:乙</td></tr></table>'
+    )
+    normalized = normalize_html_table(raw)
+    marked = split_inline_table_notes(normalized)
+    assert "张三<br>填表人：李四" in marked
+    assert "注1:甲<br>注2:乙" in marked
+    # Only line breaks inserted (whitespace before a break is collapsed), no text lost.
+    assert "".join(marked.replace("<br>", "").split()) == "".join(normalized.split())
+
+
+def test_table_with_stray_inside_text_is_not_rewritten_or_dropped():
+    frag = ("<table><tr><td>指标</td><td>值</td></tr>"
+            "<tr><td>甲</td><td>1</td></tr>表注：仅作说明</table>")
+    assert normalize_html_table(frag) == frag
 
 
 def test_empty_images_dir_in_folder(tmp_path: Path, sample_docx: Path):

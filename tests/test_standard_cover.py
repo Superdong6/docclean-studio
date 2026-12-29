@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from docclean.analysis.metadata import _find_title, extract_metadata
+from docclean.analysis.metadata import (
+    _find_english,
+    _find_refs,
+    _find_title,
+    extract_metadata,
+)
 from docclean.analysis.preflight import run_preflight
 from docclean.naming import build_base_name
 from docclean.parsers.pdf_cover import parse_standard_cover
@@ -117,3 +122,34 @@ def test_standard_naming_uses_cover_title_and_publish_date():
     result = build_base_name(code="TD811", security=1, publish_date="2025-07-22",
                              title="乡镇（街道）应急预案编制导则")
     assert result.base_name == "TD811-1-20250722-乡镇（街道）应急预案编制导则"
+
+
+def test_title_choice_ignores_post_toc_running_header():
+    raw = ("# 全国生态状况调查评估技术规范\n\n# 目次\n\n1 范围........1\n\n"
+           "# 全国生态状况调查评估技术规范——项目尺度生态影响评估\n\n## 前言\n\n正文。")
+    title, ev, confidence = _find_title(raw)
+    assert title == "全国生态状况调查评估技术规范"
+    assert ev.line == 1 and confidence >= 0.9
+
+
+def test_reference_section_skips_toc_lead_lines():
+    raw = ("## 目次\n2 规范性引用文件....1\n## 前言\n正文。\n"
+           "## 2 规范性引用文件\nGB/T 12345—2020 测试规范\n"
+           "GB/T 54321—2021 另一项规范\n## 3 术语")
+    value, ev, confidence = _find_refs(raw.splitlines())
+    assert value == "GB/T 12345—2020 测试规范；GB/T 54321—2021 另一项规范"
+    assert ev.line == 5 and confidence == 0.85
+
+
+def test_long_english_title_is_normalized_but_evidence_keeps_original():
+    lines = [
+        "# 全国生态状况调查评估技术规范", "",
+        "The Technical Specification for Investigation and Assessment of National "
+        "Ecological Status — Project Dimension Ecological Impact Assessment（征求意见稿）",
+        "## 前言",
+    ]
+    value, ev, confidence = _find_english(lines, title="全国生态状况调查评估技术规范")
+    assert value == ("The Technical Specification for Investigation and Assessment "
+                     "of National Ecological Status - Project Dimension Ecological Impact Assessment")
+    assert "征求意见稿" not in value and "—" not in value
+    assert ev.text.endswith("（征求意见稿）") and confidence == 0.5

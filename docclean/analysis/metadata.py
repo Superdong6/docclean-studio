@@ -58,7 +58,7 @@ ORG_ADOPT_RE = re.compile(
     r"(?:^|[）)]|日|年|月|号|\s)([\u4e00-\u9fff]{2,40}?(?:"
     r"人民代表大会常务委员会|人大常委会|人民代表大会|人民政府))"
     r"第?[一二三四五六七八九十百0-9]+次会议")
-EN_TITLE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9 ,;:'\-()&./]{6,120}$")
+EN_TITLE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9 ,;:'\-()&./]{6,240}$")
 # ICS/CCS 分类号、P 页码、标准号、网址不是英文名称；必须排除，避免
 # “ICS 91.120.25”抢占封面英文标题。
 EN_EXCLUDE_RE = re.compile(
@@ -345,6 +345,13 @@ def _find_title(markdown: str) -> tuple[str, Evidence, float]:
     # 也常被当成第一个标题。候选标题按“像不像公文标题”打分，而不是直接取第一个。
     fragmented_fallback = None
     candidates: list[tuple[float, int, str, int]] = []
+    # 目次之后的同文标题通常是每页页眉，不能反过来击败封面的完整题名。
+    toc_line = 0
+    for toc_idx, toc_line_text in enumerate(lines[:80], start=1):
+        if re.match(r"^#{1,6}\s*(?:目\s*次|目\s*录|contents?)\s*$",
+                    toc_line_text.strip(), re.IGNORECASE):
+            toc_line = toc_idx
+            break
     for idx, line in enumerate(lines[:80], start=1):
         m = re.match(r"^(#{1,6})\s+(.+)$", line.strip())
         if not m:
@@ -362,7 +369,11 @@ def _find_title(markdown: str) -> tuple[str, Evidence, float]:
             continue
         candidates.append((_title_score(title, idx, level), idx, title, level))
     if candidates:
-        _, idx, raw_title, _ = max(candidates, key=lambda item: (item[0], -item[1]))
+        cover_candidates = [c for c in candidates if not toc_line or c[1] < toc_line]
+        pool = cover_candidates or candidates
+        _, idx, raw_title, _ = max(pool, key=lambda item: (item[0], -item[1]))
+        # 标准封面常见“规范 ——项目…”：只收紧破折号两侧 OCR 空格，不改字词。
+        raw_title = re.sub(r"\s*—{2}\s*", "——", raw_title).strip()
         raw_title, end_idx = _join_title_continuation(lines, idx, raw_title)
         inner = _inner_title(lines, raw_title)
         if inner:
@@ -528,12 +539,23 @@ def _find_refs(lines: list[str], limit: int = 200):
     # 标准正文的“规范性引用文件”章节：提取章节里的完整条目（标准号+名称）。
     # 明确写“没有”时不能把封面自身标准号或前言里的示例当成引用标准。
     section_idx = None
+    ev = None
     for idx, line in enumerate(lines[:limit], start=1):
-        if "规范性引用文件" in line:
-            if "没有" in line:
-                return None
-            section_idx = idx
-            ev = Evidence(idx, line.strip())
+        if "规范性引用文件" not in line:
+            continue
+        stripped_line = line.strip()
+        if "没有" in stripped_line:
+            return None
+        # 不能把“2 规范性引用文件....1”这样的目次行误当成正文标题，
+        # 否则读几行后遇到“## 前言”就停止并得到空引用标准。
+        if re.search(r"(?:\.{2,}|…{2,}|·{2,})\s*[0-9IVXLCivxlc]+\s*$", stripped_line):
+            continue
+        if len(stripped_line) > 80:
+            continue
+        section_idx = idx
+        ev = Evidence(idx, stripped_line)
+        # 优先取真正的 Markdown 章节标题；若它还没出现，暂记第一个候选。
+        if re.match(r"^\s{0,3}#{1,6}\s+\S", stripped_line):
             break
     if section_idx is not None:
         entries: list[str] = []
@@ -574,10 +596,25 @@ def _find_refs(lines: list[str], limit: int = 200):
     return None
 
 
+def _normalise_english_title(text: str) -> str:
+    """统一英文标准题名中的 OCR 破折号和中文括号，去掉稿次说明。
+
+    只做无损的排版归一并移除不属于名称的“（征求意见稿）”等状态尾注；
+    返回的是候选值，原文证据仍由调用方使用修改前的整行。
+    """
+
+    value = text.strip("_* \t")
+    value = re.sub(r"\s*[（(]\s*(?:征求意见稿|送审稿|报批稿|草案|讨论稿|修订稿|批准稿)\s*[）)]\s*$", "", value)
+    value = value.replace("——", " - ").replace("—", " - ").replace("–", "-").replace("−", "-")
+    value = value.replace("（", "(").replace("）", ")").replace("‘", "'").replace("’", "'")
+    value = re.sub(r"\s+", " ", value).strip(" -,;:")
+    return value
+
+
 def _english_score(text: str) -> float:
     """英文标题候选打分：排除分类号/标准号/网址，优先多词、含小写的标题。"""
 
-    if not text or len(text) > 120 or "http" in text.lower():
+    if not text or len(text) > 240 or "http" in text.lower():
         return 0.0
     if EN_EXCLUDE_RE.match(text) or EN_CODE_RE.match(text):
         return 0.0
@@ -604,7 +641,8 @@ def _find_english(lines: list[str], title: str = "", limit: int = 80):
                 break
     best: tuple[float, int, str] | None = None
     for idx, line in enumerate(lines[:limit], start=1):
-        text = re.sub(r"^#{1,6}\s*", "", line.strip()).strip("_* ")
+        raw_text = re.sub(r"^#{1,6}\s*", "", line.strip()).strip("_* ")
+        text = _normalise_english_title(raw_text)
         score = _english_score(text)
         if not score:
             continue
@@ -616,7 +654,8 @@ def _find_english(lines: list[str], title: str = "", limit: int = 80):
         if best is None or score > best[0] + 1e-9:
             best = (score, idx, text)
     if best is not None:
-        return best[2], Evidence(best[1], best[2]), 0.5
+        ev = Evidence(best[1], lines[best[1] - 1].strip())
+        return best[2], ev, 0.5
     return None
 
 

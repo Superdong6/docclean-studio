@@ -93,9 +93,16 @@ def create_app(store: WebStore | None = None) -> FastAPI:
             if size > 16 * 1024 * 1024:
                 return JSONResponse(status_code=413, content={"detail": "请求体过大（非上传接口上限 16 MB）"})
         response = await call_next(request)
-        response.headers.setdefault("Content-Security-Policy", _CSP)
+        # The PDF preview iframe is same-origin.  Only this one read-only
+        # inline response relaxes frame-ancestors/XFO so the browser's PDF
+        # viewer can load; the app shell and all API responses stay DENY.
+        inline_pdf = (request.method in {"GET", "HEAD"}
+                      and request.url.path.endswith("/original")
+                      and request.query_params.get("inline") == "1")
+        if not inline_pdf:
+            response.headers.setdefault("Content-Security-Policy", _CSP)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN" if inline_pdf else "DENY")
         response.headers.setdefault("Referrer-Policy", "no-referrer")
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         if request.url.path.startswith("/api/"):
@@ -254,7 +261,12 @@ def create_app(store: WebStore | None = None) -> FastAPI:
     @app.get("/api/jobs/{job_id}/records/{index}/original")
     def record_original(job_id: str, index: int, request: Request):
         path = request.app.state.store.original_path(job_id, index)
-        return FileResponse(path, filename=path.name)
+        inline = request.query_params.get("inline") == "1"
+        media_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        return FileResponse(
+            path, filename=path.name, media_type=media_type,
+            content_disposition_type="inline" if inline else "attachment",
+        )
 
     @app.get("/api/jobs/{job_id}/records/{index}/download")
     def record_download(job_id: str, index: int, request: Request):

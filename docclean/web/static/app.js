@@ -1161,7 +1161,32 @@
     editor.setSelectionRange(0, 0);
     $('previewPane').scrollTop = 0;
     updateGutter();
-    $('rawText').innerHTML = textWithLineNumbers(rec.raw_markdown || '');
+    // PDF 保留原页供逐页对照：左栏直接嵌入同源原始 PDF，不再只给 OCR 文本。
+    var rawUrl = '/api/jobs/' + encodeURIComponent(state.jobId) + '/records/' + state.recordIdx + '/original';
+    var rawPdf = $('rawPdf');
+    var rawText = $('rawText');
+    var isPdf = rec.suffix === '.pdf' || /\.pdf$/i.test(rec.original_name || '');
+    if (isPdf) {
+      var pdfUrl = rawUrl + '?inline=1';
+      rawText.hidden = true;
+      rawPdf.hidden = false;
+      if (rawPdf.getAttribute('data-src') !== pdfUrl) {
+        rawPdf.setAttribute('data-src', pdfUrl);
+        rawPdf.src = pdfUrl;
+      }
+      $('rawHeading').textContent = '原始 PDF（浏览器内预览，未清洗）';
+      $('rawPdfLink').href = pdfUrl;
+      $('rawPdfLink').hidden = false;
+    } else {
+      rawPdf.hidden = true;
+      rawPdf.removeAttribute('src');
+      rawPdf.removeAttribute('data-src');
+      rawText.hidden = false;
+      $('rawText').innerHTML = textWithLineNumbers(rec.raw_markdown || '');
+      $('rawHeading').textContent = '原始解析文本（未清洗，只读）';
+      $('rawPdfLink').hidden = true;
+      $('rawPdfLink').removeAttribute('href');
+    }
 
     renderMetadata(rec);
     renderKeywords(rec);

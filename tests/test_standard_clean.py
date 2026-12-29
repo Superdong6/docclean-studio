@@ -231,3 +231,9 @@ def test_toc_entries_are_not_headings_and_get_no_keywords():
     # 目录的后半段不能在空行后被当成正文标题。
     assert "## 9.1" not in md
     assert "**活动断层图编制与报告编写**" not in md
+
+
+def test_toc_entries_get_markdown_hard_breaks_for_preview():
+    _, result = _clean(RAW)
+    toc = result.markdown.split("## 前言", 1)[0]
+    assert "**目次**  \n前言 …… III  \n1 范围 …… 1  \n3 术语和定义 …… 1  " in toc

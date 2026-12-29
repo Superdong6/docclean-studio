@@ -153,3 +153,12 @@ def test_three_column_compare_layout_and_render(tmp_path, monkeypatch) -> None:
         window.deleteLater()
         app.processEvents()
         app.quit()
+
+
+def test_legacy_toc_with_only_newlines_renders_one_entry_per_line() -> None:
+    from docclean.markdown_preview import markdown_to_html
+
+    markdown = ("## 目次\n\n前言……i\n1 适用范围……1\n"
+                "2 规范性引用文件……1\n\n## 前言\n\n正文。")
+    html = markdown_to_html(markdown)
+    assert "前言……i<br>1 适用范围……1<br>2 规范性引用文件……1" in html

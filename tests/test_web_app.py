@@ -259,3 +259,25 @@ def test_upload_preflight_marks_sensitivity_hints_without_echoing_credentials(we
                                         "remote_sensitive_approved": ["other.txt"]})
     assert bad.status_code == 400
     assert (store.uploads_dir / draft["id"]).is_dir()
+
+def test_original_attachment_supports_same_origin_inline_preview_only_on_request(web, sample_docx):
+    client, _store = web
+    shell = client.get("/")
+    assert 'id="rawPdf"' in shell.text and 'id="rawPdfLink"' in shell.text
+    js = client.get("/static/app.js").text
+    assert "rec.suffix === '.pdf'" in js and "rawUrl + '?inline=1'" in js
+    draft = _upload_docx(client, sample_docx)
+    job_id = _create_offline_job(client, draft["id"])["id"]
+    assert _wait_job(client, job_id)["status"] == "completed"
+    base = f"/api/jobs/{job_id}/records/0/original"
+    attachment = client.get(base)
+    assert attachment.status_code == 200
+    assert "attachment" in attachment.headers["content-disposition"]
+    assert attachment.headers["x-frame-options"] == "DENY"
+    assert "frame-ancestors 'none'" in attachment.headers["content-security-policy"]
+    inline = client.get(base + "?inline=1")
+    assert inline.status_code == 200 and inline.content == sample_docx.read_bytes()
+    assert "inline" in inline.headers["content-disposition"]
+    assert inline.headers["x-frame-options"] == "SAMEORIGIN"
+    assert "content-security-policy" not in inline.headers
+    assert client.get("/").headers["x-frame-options"] == "DENY"
