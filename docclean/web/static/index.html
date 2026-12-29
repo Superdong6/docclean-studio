@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DocClean Studio 本地 Web 文档净化工作台：批量 Word/PDF → Markdown、规则清洗、证据元数据、自动质检与人工复核。">
+  <title>DocClean Studio · 文档净化工作台</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">DC</div>
+    <div>
+      <h1>文档净化工作台</h1>
+      <p>DocClean Studio · Web 版</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="homeBtn" class="btn ghost" type="button">＋ 新建任务</button>
+    <button id="settingsBtn" class="btn" type="button">设置</button>
+    <span id="healthBadge" class="badge muted" aria-live="polite">连接中…</span>
+  </div>
+</header>
+
+<main class="shell">
+  <aside class="sidebar" aria-label="任务队列">
+    <div class="side-head">
+      <h2>任务队列</h2>
+      <button id="refreshJobs" class="btn tiny" type="button" title="立即刷新任务列表">刷新</button>
+    </div>
+    <p class="hint">所有任务在本机数据目录中处理。点击任务查看记录、清洗对照与人工复核。</p>
+    <p id="jobsEmpty" class="empty">还没有任务。上传文件创建第一个任务。</p>
+    <ul id="jobsList" class="job-list"></ul>
+  </aside>
+
+  <section class="main">
+    <div id="globalAlert" class="alert" role="alert" hidden></div>
+
+    <!-- 新建任务 / 上传预检 -->
+    <section id="uploadView" class="panel view">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">STEP 1 · 导入与预检</p>
+          <h2>批量清洗文档</h2>
+          <p class="lead">支持 DOC / DOCX / PDF / TXT / MD / ZIP。程序先检查能否打开、重复、乱码与敏感性，再进入转换、清洗和质检。</p>
+        </div>
+      </div>
+
+      <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="拖放或点击选择文档">
+        <input id="fileInput" type="file" multiple hidden accept=".doc,.docx,.pdf,.txt,.md,.markdown,.zip">
+        <div class="drop-icon" aria-hidden="true">⇪</div>
+        <strong>把文件拖到这里，或点击选择文件</strong>
+        <span>可多选；也可一次选入含多个文档的 ZIP。上传后先预检，不会立刻开始处理。</span>
+      </div>
+      <p id="uploadStatus" class="status-line" aria-live="polite"></p>
+
+      <div id="draftCard" hidden>
+        <div class="section-head">
+          <h3>预检结果</h3>
+          <span id="draftMeta" class="badge muted"></span>
+        </div>
+        <div id="draftErrors" class="alert" hidden></div>
+        <div class="table-wrap">
+          <table class="data-table draft-table">
+            <thead><tr><th>#</th><th>原始文件名</th><th>类型</th><th>大小</th><th>页 / 段</th><th>预检提示</th><th>敏感性预检</th></tr></thead>
+            <tbody id="draftItems"></tbody>
+          </table>
+        </div>
+
+        <div class="form-grid">
+          <label>文档类别
+            <select id="categorySelect"></select>
+          </label>
+          <label>密级
+            <select id="securitySelect"></select>
+          </label>
+          <label>适用知识库 / 领域（可空）
+            <input id="domainInput" type="text" maxlength="80" placeholder="例如：测绘 · 法规">
+          </label>
+        </div>
+        <div class="toggle-grid">
+          <label class="check"><input type="checkbox" id="offlineCheck" checked> <span><strong>完全离线</strong><small>不调用 MinerU 云服务，也不调用辅助模型</small></span></label>
+          <label class="check"><input type="checkbox" id="modelCheck"> <span><strong>辅助模型</strong><small>仅辅助分类 / 元数据候选 / 关键词；不改写原文</small></span></label>
+          <label class="check"><input type="checkbox" id="mineruCheck"> <span><strong>MinerU 解析</strong><small>使用设置页所选官方或本地 HTTP 服务；公开 Word / PDF 共用此路线</small></span></label>
+          <label class="check"><input type="checkbox" id="kbTreeCheck"> <span><strong>知识库树状目录</strong><small>按 文档类型 / 领域 / 文档名称 / images 整理</small></span></label>
+        </div>
+        <div id="modeNotes" class="note"></div>
+
+        <div id="approvalBox" class="approval-box" hidden>
+          <h4>逐文件远程批准</h4>
+          <p class="hint">以下文件命中“非公开密级”或“敏感性预检”。即使勾选辅助模型/MinerU，也不会自动发送；必须在本任务对具体文件明确勾选才可把文本片段发送给所选模型。非公开文件不发送 MinerU 云端。</p>
+          <div id="approvalList" class="approval-list"></div>
+        </div>
+
+        <div class="actions">
+          <button id="createJobBtn" class="btn primary big" type="button">开始处理</button>
+          <span class="hint">离线规则与本地解析始终可用。处理中可取消；已完成成果保留。</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 任务详情 / 清洗与复核 -->
+    <section id="jobView" class="view" hidden>
+      <div class="panel job-summary-panel">
+        <div class="job-title-row">
+          <div>
+            <p class="eyebrow">TASK</p>
+            <h2 id="jobTitle">任务</h2>
+            <p id="jobMeta" class="hint"></p>
+          </div>
+          <div class="actions-inline">
+            <span id="jobStatusBadge" class="badge muted"></span>
+            <button id="cancelJobBtn" class="btn danger" type="button" hidden>取消任务</button>
+            <a id="jobDownloadLink" class="btn" href="#" download>下载全部成果 ZIP</a>
+          </div>
+        </div>
+        <div class="progress-row">
+          <div class="progress" role="progressbar" aria-label="任务进度"><div id="progressBar" class="progress-bar"></div></div>
+          <strong id="progressText">0%</strong>
+        </div>
+        <p id="jobStage" class="stage-line"></p>
+        <p id="jobError" class="error-text" hidden></p>
+        <div id="jobCounts" class="count-cards"></div>
+        <details class="logs" open>
+          <summary>任务日志 <span id="jobLogCount" class="hint"></span></summary>
+          <pre id="jobLogs"></pre>
+        </details>
+      </div>
+
+      <section class="panel">
+        <div class="section-head">
+          <h3>处理文件</h3>
+          <span class="hint">点击文件记录进入清洗对照、元数据、关键词和质检。</span>
+        </div>
+        <div id="recordsList" class="record-list"><p class="empty">等待任务开始…</p></div>
+      </section>
+
+      <section id="recordArea" class="panel record-area" hidden>
+        <div class="record-head">
+          <div>
+            <p class="eyebrow">DOCUMENT RECORD</p>
+            <h2 id="recordTitle"></h2>
+            <p id="recordMeta" class="hint"></p>
+          </div>
+          <div class="actions-inline">
+            <span id="recordStatusBadge" class="badge muted"></span>
+            <button id="recheckBtn" class="btn" type="button">重新质检</button>
+            <button id="downloadRecordBtn" class="btn" type="button">单文件 ZIP</button>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="记录工作区">
+          <button class="tab-btn" data-tab="compare" role="tab" type="button">清洗对照与预览</button>
+          <button class="tab-btn" data-tab="meta" role="tab" type="button">元数据</button>
+          <button class="tab-btn" data-tab="keywords" role="tab" type="button">关键词</button>
+          <button class="tab-btn" data-tab="findings" role="tab" type="button">质检报告</button>
+          <button class="tab-btn" data-tab="artifacts" role="tab" type="button">资料与图片</button>
+        </div>
+
+        <section id="tab-compare" class="tab-pane" role="tabpanel">
+          <div class="compare-toolbar">
+            <div><strong>清洗后 Markdown（可编辑）</strong> <span id="dirtyBadge" class="dirty-badge" hidden>● 有未保存修改</span></div>
+            <div class="actions-inline">
+              <button id="revertMarkdownBtn" class="btn tiny" type="button">撤销未保存改动</button>
+              <button id="saveMarkdownBtn" class="btn primary" type="button">保存并重新质检</button>
+            </div>
+          </div>
+          <div class="compare-grid">
+            <div class="code-panel">
+              <h4>原始解析文本（未清洗，只读）</h4>
+              <pre id="rawText" class="lineText" tabindex="0"></pre>
+            </div>
+            <div class="code-panel">
+              <h4>清洗后 Markdown</h4>
+              <div class="editor-wrap">
+                <div id="editorGutter" class="gutter" aria-hidden="true"></div>
+                <textarea id="markdownEditor" spellcheck="false" wrap="off" aria-label="清洗后 Markdown 编辑器"></textarea>
+              </div>
+              <p class="hint">点击左侧编辑区任意行，右侧预览定位到对应块。保存会写入成果并重新质检。</p>
+            </div>
+            <div class="code-panel preview-panel">
+              <h4>渲染预览（表格、图片、公式）</h4>
+              <div id="previewPane" class="preview-pane"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-meta" class="tab-pane" role="tabpanel" hidden>
+          <p class="hint">字段顺序由类别模板固定。每个字段保存值、原文证据、置信度与来源；“default” 表示默认值，不是原文证据。修改值后来源标为“人工编辑”。</p>
+          <div class="table-wrap"><table class="data-table"><thead><tr><th>字段</th><th>值</th><th>原文证据</th><th>置信度</th><th>来源 / 标记</th></tr></thead><tbody id="metaTableBody"></tbody></table></div>
+          <div class="actions"><button id="saveMetaBtn" class="btn primary" type="button">保存元数据并重新质检</button></div>
+        </section>
+
+        <section id="tab-keywords" class="tab-pane" role="tabpanel" hidden>
+          <p class="hint">按 Markdown 中出现顺序列出。清空某行会删除该关键词。数量固定：只能修改，不能在这里增删行。</p>
+          <div id="keywordTable" class="keyword-table"></div>
+          <div class="actions"><button id="saveKeywordsBtn" class="btn primary" type="button">保存关键词并重新质检</button></div>
+        </section>
+
+        <section id="tab-findings" class="tab-pane" role="tabpanel" hidden>
+          <div class="findings-head">
+            <div id="findingSummary" class="hint"></div>
+            <div class="actions-inline">
+              <button id="confirmFindingsBtn" class="btn" type="button">人工确认选中项</button>
+            </div>
+          </div>
+          <div class="table-wrap"><table class="data-table"><thead><tr><th>确认</th><th>级别</th><th>位置</th><th>检查项</th><th>问题</th><th>建议</th></tr></thead><tbody id="findingsBody"></tbody></table></div>
+          <p id="findingsEmpty" class="empty" hidden>没有自动质检发现项。</p>
+          <p class="hint">“需人工复核”不等于已通过；人工确认前请对照原始文件与清洗记录。<button id="findingGotoHint" class="linklike" type="button">点击任意行的“定位”跳到 Markdown。</button></p>
+        </section>
+
+        <section id="tab-artifacts" class="tab-pane" role="tabpanel" hidden>
+          <h4>过程资料（不进成果）</h4>
+          <div id="artifactLinks" class="artifact-links"></div>
+          <div class="actions-inline">
+            <button id="downloadOriginalBtn" class="btn tiny" type="button">下载原始文件</button>
+          </div>
+          <h4 class="spaced">图片资源（成果 images 目录）</h4>
+          <div id="imageGallery" class="image-gallery"></div>
+        </section>
+      </section>
+    </section>
+
+    <!-- 设置 -->
+    <section id="settingsView" class="panel view" hidden>
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">SETTINGS · 本机 / 内网</p>
+          <h2>设置</h2>
+          <p class="lead">默认只监听 127.0.0.1。本 Web 版是单团队本地工作台，没有公网账号体系；如需团队访问请放在可信内网或加认证的反向代理之后。</p>
+        </div>
+      </div>
+      <form id="settingsForm" autocomplete="off">
+        <fieldset>
+          <legend>辅助模型（DeepSeek 或本地 / 内网千问）</legend>
+          <div class="form-grid">
+            <label>提供方
+              <select id="set_llm_provider"><option value="deepseek">DeepSeek 官方 API</option><option value="local_qwen">本地/内网千问（OpenAI 兼容）</option></select>
+            </label>
+            <label>接口地址
+              <input id="set_llm_base_url" type="url" required placeholder="http://127.0.0.1:18000/v1">
+            </label>
+            <label>模型名
+              <input id="set_llm_model" type="text" required maxlength="200" placeholder="Qwen3.8-27B">
+            </label>
+            <label>默认密级
+              <select id="set_security"><option value="1">1 公开</option><option value="2">2 内部</option><option value="3">3 秘密</option><option value="4">4 机密</option></select>
+            </label>
+          </div>
+          <p id="set_llm_status" class="hint"></p>
+        </fieldset>
+        <fieldset>
+          <legend>MinerU 解析服务</legend>
+          <div class="form-grid">
+            <label>服务类型
+              <select id="set_mineru_service"><option value="official">官方 mineru.net（需环境变量 MINERU_API_TOKEN）</option><option value="local_http">本地 / 内网 HTTP MinerU</option></select>
+            </label>
+            <label>本地服务地址
+              <input id="set_mineru_local_url" type="url" placeholder="http://127.0.0.1:8093">
+            </label>
+          </div>
+          <p id="set_mineru_status" class="hint"></p>
+        </fieldset>
+        <fieldset>
+          <legend>数据与隐私</legend>
+          <p id="set_privacy" class="hint"></p>
+          <p class="hint">API Key 只能由服务管理员在本机通过环境变量或系统密钥库设置，Web 页面不会接收或显示密钥。修改设置只写入此 Web 数据目录中的 settings.json。</p>
+        </fieldset>
+        <div class="actions">
+          <button id="saveSettingsBtn" class="btn primary" type="submit">保存设置</button>
+          <button id="testLLMBtn" class="btn" type="button">测试模型连接</button>
+          <button id="backFromSettings" class="btn ghost" type="button">返回</button>
+          <span id="settingsStatus" class="status-line" aria-live="polite"></span>
+        </div>
+      </form>
+    </section>
+  </section>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

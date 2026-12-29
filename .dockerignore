@@ -1,0 +1,10 @@
+# Build context contains only the Web runtime and its pinned dependency list.
+*
+!requirements-web.txt
+!docclean/
+!docclean/**
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/.pytest_cache
+**/.DS_Store

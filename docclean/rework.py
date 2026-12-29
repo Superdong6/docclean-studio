@@ -10,6 +10,7 @@ from .analysis.metadata import render_metadata_block
 from .config.defaults import METADATA_TEMPLATES, category_config
 from .models import (
     LEVEL_FAIL, LEVEL_PASS, LEVEL_REVIEW, CheckSummary, DocumentRecord, MetadataBlock,
+    assign_missing_finding_ids,
 )
 from .naming import build_output_names
 from .process_store import audit_dir_for, remove_auxiliary_from_deliverable
@@ -161,6 +162,7 @@ def revalidate_record(record: DocumentRecord, settings: dict, *,
         security=record.security, title=record.title or "", source_ext=record.suffix,
         preflight=record.preflight, package_zip=None, package_dir=folder)
     record.findings = list(validator.findings)
+    assign_missing_finding_ids(record.findings)
     record.summary = summary
     record.status = _status_for(summary)
     if note:

@@ -2,7 +2,15 @@
 
 本文记录 DocClean Studio 的公开仓库介绍、About 文案、Topics、上传前检查与发布命令。项目已选定 **MIT License**，面向公众公开并允许下载、部署与二次修改；请只提交程序源代码和公开文档。
 
-## 当前公开状态（2026-12-22）
+## 2026-12-30 更新：浏览器 Web 版 / Linux / Docker（仅源码，尚未发布新 Release）
+
+- `main` 新源码增加自己的 **Web 工作台**：`docclean/web/`（FastAPI + 原生静态前端）直接调用同一 `docclean` 清洗/质检/复核内核，不是同事原有 Web 项目；后者目录原样保留、只读。定位是本机/内网单团队：默认只监听 `127.0.0.1:8765`、单进程单 worker、默认完全离线、无内置账号。
+- 文件：`run_web.bat`、`run_web.py`、`docclean/web/`、`requirements-web.txt`、`requirements-web-dev.txt`、`Dockerfile`、`.dockerignore`、`docs/Web使用与Linux部署.md` 及 `docs/images/web/` 六张真实浏览器截图。Linux 运行不装 PySide6。
+- 新工作流 `test-linux-web` 与现有 `test-windows` 并行：Ubuntu 上安装仅 Web 依赖，跑 11 个 Web API/入口测试，再真实 `docker build` 和运行容器 `/api/health`+静态页 smoke。本机 260 passed, 2 skipped, 10.07 s；本机未装 Docker，容器构建由 runner 实测；真实内网 Qwen/MinerU 仍需用户配置后验证。
+- 发布安全：`Dockerfile` 非 root（UID 10001）；上传默认上限 512 MB；同源检查、CSP、路径越界拒绝；配置/任务数据在挂载卷 `/data`，不入库；Web 设置页不收 API Key，用服务环境变量（`DEEPSEEK_API_KEY`/`MINERU_API_TOKEN`，千问可选 `DOCCLEAN_API_KEY`），Linux 不用 Windows DPAPI；guard/security>1 的逐文件远程批准仍生效。
+- **旧 v1.0.0 Release/资产和本机旧 dist 不含 Web 版、2026-12-29 的默认公开/模板尾/guard/中文序号修正。** 本轮遵循不重建本地 EXE 的约定；等新的 Actions 绿色后再决定是否打新版本标签。Web 部署以 `main` 源码 + 新依赖安装说明为准。
+
+## 历史公开状态（2026-12-22）
 
 - 公开仓库：<https://github.com/Superdong6/docclean-studio>（Public，默认分支 `main`）
 - 所有者：[Superdong6](https://github.com/Superdong6)；首次公开提交：`720f374`（Initial public release of DocCleanStudio）
@@ -35,8 +43,9 @@
 ## 2. 当前公开文档
 
 - `README.md`：中文完整说明、依赖、设置、CLI、过程资料、故障排查、MIT 许可。
-- `docs/部署与发布.md`：Releases 下载、SHA-256 校验、源码部署、CI 与 Windows Release。
+- `docs/部署与发布.md`：Releases 下载、SHA-256 校验、源码部署、CI 与 Windows Release；已补 Web 版/Linux Docker job 的说明。
 - `README.en.md`：English overview, quick start, backends, output contract, privacy, tests, repository map.
+- `docs/Web使用与Linux部署.md`：浏览器 Web 版使用、截图、安全检查、Ubuntu systemd/Nginx、Docker、API 与验证记录；`docs/images/web/` 为六张真实 Edge 浏览器 E2E 截图。
 - `docs/操作手册.md` + `docs/操作手册.html`：10 张编号截图，含本地/内网千问与 HTTP MinerU 切换界面；从导入到成果、人工复核、过程资料位置。HTML 是完全自包含的离线手册。
 - `docs/处理流程说明.md`：实现细节、路由、隐私门限、失败策略与当前验证状态。
 - `测试结果.md`：最近一次全量测试和环境边界。
@@ -49,7 +58,7 @@
 
 ## 3. 上传前隐私与安全检查（必须）
 
-1. **只提交程序源代码和公开文档**：`docclean/`、`tests/`、`docs/`、`examples/`、`packaging/`、`requirements*.txt`、`pyproject.toml`、`pytest.ini`、`run.bat`、`run_app.py`、`README.md`、`README.en.md`、`测试结果.md`、`.gitignore`。不要提交真实用户材料、旧成果、内部评估、旧 zip/EXE 或本机 settings。
+1. **只提交程序源代码和公开文档**：`docclean/`、`tests/`、`docs/`、`examples/`、`packaging/`、`requirements*.txt`、`pyproject.toml`、`pytest.ini`、`run.bat`、`run_app.py`、`run_web.bat`、`run_web.py`、`requirements-web*.txt`、`Dockerfile`、`.dockerignore`、`.github/`、`README.md`、`README.en.md`、`测试结果.md`、`.gitignore`。不要提交真实用户材料、旧成果、内部评估、旧 zip/EXE 或本机 settings。
 2. **不得提交**：`.venv/`、`.tmp/`、`build/`、`dist/`、`交付/`、`结果/`、`测试/`、`云南大学…`、`DocCleanStudio/`、`DocClean-colleague/`、`ccyy/`、`acl-recovery/`、`docs/同行方案评审-Docclean.md`（内部评审）等本地数据。`.gitignore` 已扩展这些目录及 `.zip`、`.log`、`.env`、`settings.json`、`qwen_secret.bin`、旧缓存目录；仍须用 `git status --short` 逐项检查，不要盲目 `git add -f`。
 3. **敏感值与内网地址**：当前仓库源码默认地址是 `http://127.0.0.1:8093`、`http://127.0.0.1:18000/v1` 占位，不应放入团队内网 IP、真实账号密码、含用户名密码的 URL、`sk-…` Key、`MINERU_API_TOKEN` 或 DeepSeek 用量记录。密钥只应存在环境变量、系统凭据库或 DPAPI 文件。
 4. **测试截图**：检查 `docs/images/` 和 `docs/操作手册.html` 的嵌入图没有本机用户名、浏览器历史、任务栏/聊天窗口、真实文件名或凭证。截图应是干净的窗口图，不是整个桌面截图。

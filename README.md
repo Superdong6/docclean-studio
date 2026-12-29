@@ -2,22 +2,23 @@
 
 [![Windows CI](https://github.com/Superdong6/docclean-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Superdong6/docclean-studio/actions/workflows/ci.yml) [![GitHub release](https://img.shields.io/github/v/release/Superdong6/docclean-studio)](https://github.com/Superdong6/docclean-studio/releases) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-面向 Windows 的本地批量文档处理桌面程序：把 **DOC / DOCX / PDF / TXT / ZIP** 转换为 Markdown，按文档类别规则清洗元数据、标题、段落、关键词、表格和图片，自动质检并生成可定位到文件和行号的报告；成果直接写入只含清洗 MD、原始文件、images 目录的成果文件夹；质检报告、清洗记录等过程资料移出成果夹、另存可查；默认不再自动生成 ZIP。
+面向 Windows 的本地批量文档处理桌面程序（另有同内核浏览器 **Web 版**，见 [Web 使用与 Linux 部署](docs/Web使用与Linux部署.md)）：把 **DOC / DOCX / PDF / TXT / ZIP** 转换为 Markdown，按文档类别规则清洗元数据、标题、段落、关键词、表格和图片，自动质检并生成可定位到文件和行号的报告；成果直接写入只含清洗 MD、原始文件、images 目录的成果文件夹；质检报告、清洗记录等过程资料移出成果夹、另存可查；默认不再自动生成 ZIP。
 
 > 本程序是**规则清洗与质检工具**，不是“全自动出版系统”。它不会改写法律条文、不会补造原文、不会声称成果与原文完全一致。OCR、表格合并、公式语义、版本有效性等必须由人工复核。
 
-> **初次使用请看 [Windows 图文操作手册](docs/操作手册.md)**，也可离线打开 [HTML 图文版](docs/操作手册.html)（图片与样式已内嵌，10 张带编号截图，可直接打印）。需要评审或二次开发时，看 [docs/处理流程说明.md](docs/处理流程说明.md)：按“输入 PDF → 转换 → 清洗 → 质检 → 成果目录”逐段说明实际模块、参数、失败回退和已知优化点。
+> **初次使用请看 [Windows 图文操作手册](docs/操作手册.md)**，也可离线打开 [HTML 图文版](docs/操作手册.html)（图片与样式已内嵌，10 张带编号截图，可直接打印）。需要评审或二次开发时，看 [docs/处理流程说明.md](docs/处理流程说明.md)：按“输入 PDF → 转换 → 清洗 → 质检 → 成果目录”逐段说明实际模块、参数、失败回退和已知优化点。 浏览器版的使用、安全边界、Linux systemd 与 Docker 部署见 [Web使用与Linux部署.md](docs/Web使用与Linux部署.md)。
 
 > **可切换的模型/解析服务（2026-12-22）**：设置页除 DeepSeek 官方 API 外，还可选择 **本地/内网 OpenAI 兼容千问**；MinerU 可选官方精准解析 API（默认）、**本地/内网 HTTP MinerU**（同事网页版的 `/v1/tasks` 调用方式，兼容旧 `/tasks`）或本机 CLI。英文说明见 [README.en.md](README.en.md)；GitHub 的仓库简介、Topics 和发布检查见 [docs/GitHub发布说明.md](docs/GitHub发布说明.md)。
 
 > **公开、可下载、可部署**：公开仓库 [Superdong6/docclean-studio](https://github.com/Superdong6/docclean-studio)，[Releases 下载](https://github.com/Superdong6/docclean-studio/releases)，[MIT License](LICENSE)。[v1.0.0](https://github.com/Superdong6/docclean-studio/releases/tag/v1.0.0) 已发布：Windows CI 239 passed（本机 237 passed, 2 skipped），Release ZIP 已匿名下载并校验 SHA-256，解压后 EXE `--help`/`doctor` 通过。请从 Releases 下载 Windows x64 目录版 ZIP，或克隆源码后按 [部署与发布说明](docs/部署与发布.md) 使用 `run.bat`。`.github/workflows/ci.yml` 在 push/PR 时运行 Windows 测试；推送 `v*` 标签时 `release-windows.yml` 在干净的 Windows runner 上重建并校验 EXE、生成 SHA-256 并发布 Release。仓库内旧 `dist/` 不是最新版本；本地最新源码仍用 `run.bat` 运行。
 
-> **最新源码状态（2026-12-29，未重新打包）**：默认密级改为“公开（1）”；方针政策模板末尾依次为“密级、文号”，法律法规模板末尾为“密级”；敏感性预检命中、批次密级高于公开或疑似敏感内容必须逐文件确认，未确认仅本地处理。政策中文序号短行可转成二级/三级标题并生成标题下关键词；清理多余空白与空行。最新本机全量为 **249 passed, 2 skipped**（10.77 秒）。上述新规则未进入旧 Releases/`dist/`，请用 `run.bat` 运行当前源码。
+> **最新源码状态（2026-12-30，未重新打包）**：新增独立 **Web 版**（FastAPI + 本地静态前端，使用同一 `docclean` 内核；不是同事的原 Web 工程）：默认只监听 `127.0.0.1:8765`，单团队、单进程，支持上传预检、后台队列/取消、三列对照与实时编辑、元数据/关键词/复核、过程资料与按需 ZIP；Linux 可无 PySide6 运行，带 systemd/Docker 说明。入口 `run_web.bat`，详见 [Web 使用与 Linux 部署](docs/Web使用与Linux部署.md)。桌面版本轮另有：默认密级“公开（1）”；方针政策模板尾“密级、文号”、法律法规模板尾“密级”；敏感性预检命中、批次密级高于公开或疑似敏感内容必须逐文件确认；政策中文序号标题与空白清理。最新本机全量 **260 passed, 2 skipped**（10.07 秒），其中包含 11 项 Web API/入口测试与真实 Edge 离线端到端验证。上述新功能未进入旧 v1.0.0 Release/`dist/`，请用 `run.bat` 运行桌面源码、`run_web.bat` 运行 Web 源码。
 
 ---
 
 ## 1. 主要功能
 
+- **浏览器 Web 工作台（2026-12-30 新增，仅源码）**：在 `run_web.bat` 启动的本地页面完成上传预检→队列→三列对照/实时编辑→元数据/关键词/人工确认/重检→资料/图片/按需下载；也可部署到 Linux + Docker/systemd。文件规则由同一内核执行，不是另一套清洗。详见 [Web使用与Linux部署.md](docs/Web使用与Linux部署.md)。
 - 拖放或批量导入 DOCX、PDF、TXT、MD、DOC（DOC 需 MinerU）、ZIP。
 - 导入预检：可打开性、损坏、空文件、乱码、重复文件、页数/段落/图片等基本信息。
 - 网页打印件（政府网站另存/打印为 PDF）识别站点页眉、导航、面包屑、索引号/文号/成文日期等网页版式并删除，保留正文；删除记录进入清洗记录，可审计。
@@ -82,6 +83,17 @@ python -m venv .venv
 ```
 
 自检会检查 Python、PySide6、python-docx、pypdf、Pillow、matplotlib mathtext 公式排版、MinerU、DeepSeek 密钥和配置目录。MinerU/DeepSeek 未配置时只显示“警告”，不影响离线处理 Word/TXT；自检不会发起网络请求，也不打印 Key。
+
+### 2.5 浏览器 Web 版（本机/内网；Linux 可部署）
+
+在已有 `.venv` 的仓库根执行：
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-web.txt
+.\run_web.bat
+```
+
+打开 `http://127.0.0.1:8765/`（`--port` 可改）。Web **不依赖 PySide6**，默认只绑定回环地址，没有内建账号，不要公网直出；单团队请放在有认证/TLS/限流的反向代理或内网 VPN 后。默认“完全离线”勾选，设置页不接受 API Key（管理员通过环境变量提供）；逐文件敏感批准、后端路径边界/同源校验/CSP 与上传上限见 [Web使用与Linux部署.md](docs/Web使用与Linux部署.md)。该文件还包含 Ubuntu systemd 单元、Nginx 反向代理、Dockerfile 构建运行、数据目录/备份与已知限制。
 
 ---
 
@@ -633,7 +645,7 @@ $env:DEEPSEEK_API_KEY = "sk-..."
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-本工作区最近一次实际运行结果：**249 passed，2 skipped，10.77 秒**（2026-12-29 默认公开与逐文件敏感批准、模板尾字段、政策中文序号标题与空白清理回归）。两个 skip 是把输出写到项目外临时目录的测试：本次会话的 Python 子进程以低完整性级别运行，不能写项目外位置；`prepare_output_dir` 的失败提示、相对路径规范化和其余外置路径相关用例已通过。详细记录见 [测试结果.md](测试结果.md)。测试覆盖：
+本工作区最近一次实际运行结果：**260 passed，2 skipped，10.07 秒**（2026-12-30；在 249 项基础上新增 11 项 Web API/入口测试，另有真实 Edge 离线端到端验证；1 条 FastAPI 的 httpx 弃用 warning 无害）。两个 skip 是把输出写到项目外临时目录的测试：本次会话的 Python 子进程以低完整性级别运行，不能写项目外位置；`prepare_output_dir` 的失败提示、相对路径规范化和其余外置路径相关用例已通过。详细记录见 [测试结果.md](测试结果.md)。测试覆盖：
 
 - DOCX/PDF 导入、ZIP 安全解压（路径穿越、压缩炸弹、重复文件）。
 - MinerU 本机成功、失败、重试、输出不完整（模拟 CLI）。
@@ -703,6 +715,7 @@ $env:DEEPSEEK_API_KEY = "sk-..."
 
 - [docs/操作手册.md](docs/操作手册.md)：10 张带编号标注的界面截图，覆盖启动、导入、输出目录、清洗对照定位、实时编辑、元数据/关键词、质检确认、设置、成果目录、本地千问/HTTP MinerU 切换与常见问题。
 - [docs/操作手册.html](docs/操作手册.html)：同一内容的单文件离线版，图片为内嵌 base64，浏览器直接打开即可阅读或打印；可用 `.venv/Scripts/python.exe docs/build_manual.py` 重新生成。
+- [docs/Web使用与Linux部署.md](docs/Web使用与Linux部署.md)：新 Web 版的六张真实浏览器截图、逐步操作、安全边界、环境变量、Linux systemd/Nginx、Docker 与 API 约定。
 
 ---
 
@@ -867,6 +880,7 @@ $env:DOCCLEAN_CONFIG_DIR = "D:\DocCleanStudio"
 22. **原始预览范围**：左列只对 `.pdf` 显示原始页面，且需要成果目录内有原始 PDF；DOCX/TXT/MD 左列显示 MinerU/解析器转换出的原始 Markdown，不渲染 Word 版式。扫描 PDF 无文本层时，右列仍以清洗结果为准。
 23. **DeepSeek 用量为本地估算**：用量来自实际响应中的 `usage`，余额接口只给当前余额，不提供历史账单；价格表为 2026-12-14 公开价目，节假日需手工 `usage_offpeak_dates`，实际以控制台为准。“平价预算”只是自设提醒，不会自动停调用；未知模型显示未计价。余额查询需要在线且有 Key；“完全离线”时不联网。
 24. **浅色主题与 PDF 预览缩放**：界面固定使用浅色主题，不跟随 Windows 深色模式；PDF 用 `QPdfView.MultiPage` 连续多页，首屏显示第 1 页，可滚轮/滚动条/上一页下一页/缩放/适合宽度。自定义缩放下 Qt 的 currentPage 不更新，程序按页面几何和滚动条位置定位页码（已用 17 页真实混合横/纵向 PDF 核对）；如页面尺寸极不规则，请以可见页面为准。原始 PDF 预览仍需成果目录中的 PDF；扫描页清晰度取决于 MinerU/原件。
+25. **浏览器 Web 版是新增的独立交互层（2026-12-30，仅源码）**：FastAPI + 本地静态前端，同一 `docclean` 核心；默认 `127.0.0.1:8765`、单进程/单 worker，无内建账号，不能直接暴露公网。Web 默认数据目录为 `--data`（或 `DOCCLEAN_WEB_DATA`）；上传上限默认 512 MB。Web 左列是解析文本而不是桌面版 QPdf 页面渲染，Web 不做自动续跑（重启把未完成任务标“中断”），也不提供桌面版设置页清理按钮。Linux 使用 `requirements-web.txt`（无 PySide6）与环境变量密钥，不能用 Windows DPAPI；具体见 [Web使用与Linux部署.md](docs/Web使用与Linux部署.md)。
 
 ---
 
@@ -875,6 +889,8 @@ $env:DOCCLEAN_CONFIG_DIR = "D:\DocCleanStudio"
 ```text
 docclean/
 ├─ ui/                  PySide6 主窗口、后台线程、三列对照、Markdown/PDF 预览、DeepSeek/云端设置与日志
+├─ web/                 Web 版：app.py(FastAPI)、store.py(WebStore/队列)、__main__.py、static/index.html+app.js+styles.css
+├─ markdown_preview.py  无 Qt 的 Markdown→HTML 预览渲染，供 Web 与桌面共用
 ├─ pipeline.py          单文档流水线与阶段事件
 ├─ batch.py             批次编排、去重、结果汇总
 ├─ ingest.py            导入、ZIP 安全解压、文件预检
@@ -897,7 +913,7 @@ docclean/
 ├─ rework.py            元数据/关键词编辑后的重新质检
 ├─ ai/                  DeepSeek 与本地 OpenAI 兼容 Qwen 客户端、provider 选择、提示词、隐私闸门/用量台账
 ├─ config/              默认配置、设置读写
-├─ cli.py               process/agent/doctor/ui 命令
+├─ cli.py               process/agent/doctor/ui/web 命令
 └─ doctor.py            环境自检
 ```
 

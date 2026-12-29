@@ -32,7 +32,7 @@ class MetadataField:
     value: str = ""
     evidence: str = ""
     confidence: float = 0.0
-    source: str = "rule"           # rule | model | manual | empty
+    source: str = "rule"           # rule | model | manual | 人工编辑 | default | empty
     machine_translated: bool = False
     needs_review: bool = False
 
@@ -126,6 +126,26 @@ class Finding:
         if self.file:
             return self.file
         return "（全局）"
+
+
+def assign_missing_finding_ids(findings) -> None:
+    """Give every validation finding a stable per-record id for manual review.
+
+    Older records may contain findings with an empty id; assigning a deterministic
+    id from the list position lets the desktop and the Web API confirm just the
+    selected finding(s) without rewriting any source text.
+    """
+    used = {getattr(f, "finding_id", "") for f in findings if getattr(f, "finding_id", "")}
+    for index, finding in enumerate(findings or [], start=1):
+        if getattr(finding, "finding_id", ""):
+            continue
+        candidate = f"F{index:04d}"
+        suffix = 1
+        while candidate in used:
+            suffix += 1
+            candidate = f"F{index:04d}-{suffix}"
+        finding.finding_id = candidate
+        used.add(candidate)
 
 
 @dataclass

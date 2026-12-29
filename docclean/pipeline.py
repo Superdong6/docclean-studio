@@ -31,7 +31,7 @@ from .errors import (
     MinerUNotAvailable,
 )
 from .ingest import CollectedInput, probe_file
-from .models import DocumentRecord, LEVEL_FAIL, LEVEL_REVIEW, write_json
+from .models import DocumentRecord, LEVEL_FAIL, LEVEL_REVIEW, assign_missing_finding_ids, write_json
 from .naming import build_base_name
 from .packager import package_document, write_text_file
 from .parsers.docx_parser import DocxParser
@@ -787,6 +787,7 @@ class DocumentProcessor:
                 images_dir=images_dir, package_zip=None,
                 package_dir=package.package_dir)
             all_findings = list(record.findings) + list(pkg_findings)
+            assign_missing_finding_ids(all_findings)
             summary.recompute(all_findings)
             summary.unverifiable = [
                 note for note in summary.unverifiable
@@ -931,7 +932,7 @@ class DocumentProcessor:
                 raise ConversionError(
                     "MinerU 云端解析未就绪，Word 与 PDF 均不会自动改用本地转换。"
                     "请在设置页配置并保存 MinerU API Token（或检查网络）后重试；"
-                    "如果确实要本地处理，请取消“公开 Word/PDF 用 MinerU 云端”开关并重试，"
+                    "如果确实要本地处理，请取消“公开 Word/PDF 用 MinerU 解析”开关并重试，"
                     "或勾选“完全离线”。",
                     detail="云端开关已开启的公开 Word/PDF 共用同一条 MinerU 云端路线；"
                            "本次没有回退内置 DOCX 解析器或本机 MinerU。")

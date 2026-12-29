@@ -949,7 +949,8 @@ def metadata_problems(block: MetadataBlock) -> list[tuple[str, str, str]]:
             problems.append((field.name, "review", "字段为空，原文未提供或未识别"))
         elif value == META_UNKNOWN:
             problems.append((field.name, "review", "字段标记为待核实"))
-        elif not field.evidence and field.source != "manual":
+        elif not field.evidence and field.source not in ("manual", "人工编辑"):
+            # 人工编辑值不要求原文证据；“人工编辑”是桌面/Web 编辑器写入的别名。
             problems.append((field.name, "review", "缺少原文证据"))
         if field.machine_translated:
             problems.append((field.name, "review", "机器翻译候选，需人工审核"))

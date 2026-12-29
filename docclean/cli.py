@@ -1,9 +1,10 @@
-"""命令行入口：process / doctor / ui。"""
+"""命令行入口：process / agent / doctor / ui / web。"""
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 from .config.defaults import APP_NAME, APP_VERSION, CATEGORY_BY_KEY
@@ -66,6 +67,12 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("doctor", help="环境自检")
     sub.add_parser("ui", help="启动桌面界面")
+
+    web = sub.add_parser("web", help="启动浏览器工作台（默认仅本机 127.0.0.1:8765）")
+    web.add_argument("--host", default=None, help="监听地址（默认 127.0.0.1，仅本机）")
+    web.add_argument("--port", type=int, default=None, help="监听端口（默认 8765）")
+    web.add_argument("--data", default="", help="Web 数据目录（默认 配置目录/web）")
+    web.add_argument("--no-browser", action="store_true", help="不自动打开浏览器")
     return parser
 
 
@@ -157,6 +164,22 @@ def _cmd_ui(_args) -> int:
     return main()
 
 
+def _cmd_web(args) -> int:
+    try:
+        from .web.__main__ import DEFAULT_HOST, DEFAULT_PORT, run
+    except ImportError as exc:
+        print(f"无法启动 Web 界面：{exc}\n请先安装：pip install -r requirements-web.txt", file=sys.stderr)
+        return 2
+    host = args.host or os.environ.get("DOCCLEAN_WEB_HOST", DEFAULT_HOST)
+    port = args.port
+    if port is None:
+        try:
+            port = int(os.environ.get("DOCCLEAN_WEB_PORT", str(DEFAULT_PORT)) or DEFAULT_PORT)
+        except ValueError:
+            port = DEFAULT_PORT
+    return run(host=host, port=port, data_root=args.data, open_browser=not args.no_browser)
+
+
 def _configure_console_streams(streams=None) -> None:
     """让重定向的 GBK/CP1252 控制台也能输出藏文等 JSON 字符。
 
@@ -184,5 +207,7 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_process(args)
     if args.command == "doctor":
         return _cmd_doctor(args)
+    if args.command == "web":
+        return _cmd_web(args)
     parser.print_help()
     return 1

@@ -1,14 +1,14 @@
 # DocClean Studio
 
-A Windows desktop workbench for **batch conversion, rule-based cleaning, human review, and auditable quality checks** of Word, PDF, and plain-text documents. It is built with Python and PySide6 and produces clean Markdown folders ready for a knowledge base.
+A Windows desktop workbench for **batch conversion, rule-based cleaning, human review, and auditable quality checks** of Word, PDF, and plain-text documents. It is built with Python and PySide6 and produces clean Markdown folders ready for a knowledge base. A new browser **Web edition** shares the same cleaning/validation engine and runs on Windows or Linux (see [Web usage & Linux deployment, Chinese](docs/Web使用与Linux部署.md)).
 
 [![Windows CI](https://github.com/Superdong6/docclean-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Superdong6/docclean-studio/actions/workflows/ci.yml) [![GitHub release](https://img.shields.io/github/v/release/Superdong6/docclean-studio)](https://github.com/Superdong6/docclean-studio/releases) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 > **Public release:** [Repository](https://github.com/Superdong6/docclean-studio) · [Windows Releases](https://github.com/Superdong6/docclean-studio/releases) · [Deployment guide (Chinese)](docs/部署与发布.md) · [MIT License](LICENSE). [v1.0.0](https://github.com/Superdong6/docclean-studio/releases/tag/v1.0.0) is published: GitHub Actions CI reports 239 passed; the downloaded release asset passed anonymous download, SHA-256, ZIP and EXE `--help`/`doctor` checks (the local suite reports 237 passed, 2 skipped).
 
-[中文说明](README.md) · [中文图文操作手册](docs/操作手册.md) · [处理流程说明](docs/处理流程说明.md) · [GitHub publishing notes](docs/GitHub发布说明.md) · [Deployment and releases (Chinese)](docs/部署与发布.md)
+[中文说明](README.md) · [中文图文操作手册](docs/操作手册.md) · [处理流程说明](docs/处理流程说明.md) · [GitHub publishing notes](docs/GitHub发布说明.md) · [Deployment and releases (Chinese)](docs/部署与发布.md) · [Web usage & Linux deployment (Chinese)](docs/Web使用与Linux部署.md)
 
-> **Status: 2026-12-29 (source only; not repackaged).** The current source can switch between DeepSeek and an OpenAI-compatible local Qwen endpoint, and between official MinerU and a local/intranet HTTP MinerU service. It also supports the local MinerU CLI and built-in DOCX/TXT parsing in explicit local mode. Default security is now **public (1)**, with a one-time migration of the old default setting (explicit 3/4 choices are kept). The policy template ends with `密级、文号` and the law template with `密级`; a missing policy/law security value has `source=default` and does not need fabricated evidence. Only policy English names may be machine-translated, and the candidate is flagged. Sensitive content or a batch security level above 1 requires explicit per-file remote approval. Policy Chinese ordinal headings become level-2/3 headings with keywords, and redundant spaces/blank lines are cleaned with repair records. Automated suite: **249 passed, 2 skipped** (10.77 s in the development environment). The folder under `dist/` and the v1.0.0 release are earlier snapshots; run the latest source with `run.bat`.
+> **Status: 2026-12-30 (source only; not repackaged).** A new **Web edition** is included: FastAPI + local static frontend on the same `docclean` engine (not the colleague's old Web project), localhost `127.0.0.1:8765`, single-team/single process, no PySide6 on Linux. It provides upload/preflight, queue/cancel, three-column comparison with live edit, metadata/keywords/findings, audit/image links and on-demand ZIP, plus systemd/Docker guidance. Start it with `run_web.bat`; see [Web usage & Linux deployment](docs/Web使用与Linux部署.md). The current source can also switch between DeepSeek and an OpenAI-compatible local Qwen endpoint, and between official MinerU and a local/intranet HTTP MinerU service. Default security is now **public (1)** with a one-time migration (explicit 3/4 choices are kept). The policy template ends with `密级、文号` and the law template with `密级`; a missing policy/law security value has `source=default` and does not need fabricated evidence. Only policy English names may be machine-translated. Sensitive content or security above 1 requires explicit per-file remote approval; policy Chinese ordinal headings and whitespace cleanup are also included. Automated suite: **260 passed, 2 skipped** (10.07 s in the development environment, including 11 Web tests and a real-browser offline E2E checked separately). The folder under `dist/` and the v1.0.0 release are earlier snapshots; run the latest source with `run.bat` (desktop) or `run_web.bat` (Web).
 
 ![DocClean Studio comparison view](docs/images/manual/01-overview.png)
 
@@ -22,6 +22,7 @@ DocClean Studio is a **cleaning and review assistant, not an automatic publishin
 - Classifies each document and applies its own metadata template, segment rules, keyword rules, and title formatting. Built-in categories include policy, law/regulation, standard, popular-science article, implementation plan, emergency plan, case study, technical design, work summary, theoretical literature, and operation manual.
 - Extracts metadata as **value + original evidence + confidence**; missing or uncertain fields stay empty or are marked for verification. Field order is fixed by the confirmed templates, including the trailing policy fields `密级、文号` and trailing law field `密级`. `文号` comes from an explicit label or a standalone document-number line in the first 80 lines, with evidence and confidence. A default security value is recorded with `source=default` and confidence 0, without a fabricated quote. Only policy may translate a missing English name to a flagged machine candidate; laws and other templates stay blank when the source has no English name. Laws and standards remain marked as version/validity to be checked.
 - Cleans Markdown structure, headings, keyword lines, paragraphs, formulas, tables (HTML with `rowspan`/`colspan`), image names, and relative links. Every repair is logged with the before/after text and reason. Policy-only Chinese ordinal headings such as `一、指导思想` become `## 一、指导思想` (and parenthesized subitems level 3) with a keyword on the next line; sentence-like items and law lists are not converted. Extra blank lines, whitespace-only lines and CJK spacing are normalized with repair records while preserving list indentation, formulas, tables, images and Tibetan/special characters.
+- **New Web workbench (2026-12-30, source only):** a same-origin local FastAPI/static page for upload → preflight → queue → three-column comparison and live editing → metadata → keywords → manual confirmation/recheck → artifacts/images → on-demand download. It reuses the same core rules and safety gates and can be deployed on Linux without PySide6. See [Web usage & Linux deployment](docs/Web使用与Linux部署.md).
 - Runs 17 automated checks with file name, line number, source snippet, and suggested action. Results are `Pass` / `Needs review` / `Failed`; nothing should be called fully verified automatically.
 - Provides a dark/light-friendly Chinese PySide6 interface: a batch queue, stage progress, logs, before/after/source preview, Markdown editing with live render, metadata and keyword editors, finding navigation, settings, and a one-click process-materials directory.
 - Supports an optional agent-style batch workflow with conversion cache, checkpoints/resume, and a review queue.
@@ -46,6 +47,17 @@ run.bat
 ```
 
 If you build an EXE, use `packaging\build_exe.ps1` (see [Chinese packaging section](README.md#11-windows-打包exe)); the folder distribution is one-dir and must be kept together.
+
+### Browser Web edition (local/intranet, Linux-supported)
+
+Install the Web-only requirements and start from the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-web.txt
+.\run_web.bat
+```
+
+Open `http://127.0.0.1:8765/` (or use `--port`). The server binds loopback only by default, uses one in-process worker and has **no built-in accounts** — put it behind an authenticating TLS reverse proxy or VPN for a team, never directly on the public internet. The Web UI does not accept API keys; administrators provide `DEEPSEEK_API_KEY` and `MINERU_API_TOKEN` (and optional `DOCCLEAN_API_KEY` for local Qwen) through the service environment. Default is completely offline and per-file sensitive approval still applies. The Chinese guide covers workflow screenshots, security, Nginx, systemd, Docker, volumes and limitations. Linux: `.venv/bin/python -m docclean.web --host 127.0.0.1 --port 8765 --data /var/lib/docclean-web`.
 
 ## Typical workflow
 
@@ -168,9 +180,9 @@ Run the tests with:
 .\.venv\Scripts\python.exe -m pytest -q -o addopts=
 ```
 
-Last run on 2026-12-29: **249 passed, 2 skipped in 10.77 s**. The two skipped tests try to create a genuinely external temporary output folder; this development session runs Python at a low Windows integrity level and cannot write there. Failure reporting, path normalization, permission errors, and normal output paths are still tested. See [测试结果.md](测试结果.md) for the full record.
+Last run on 2026-12-30: **260 passed, 2 skipped in 10.07 s** (including 11 Web API/entry tests; one benign FastAPI/httpx deprecation warning). The two skipped tests try to create a genuinely external temporary output folder; this development session runs Python at a low Windows integrity level and cannot write there. Failure reporting, path normalization, permission errors, and normal output paths are still tested. A separate **real Edge headless E2E** run exercised the offline sample DOCX over real HTTP and passed with no errors. See [测试结果.md](测试结果.md) for the full record.
 
-Test coverage includes DOCX/PDF ingestion and safe ZIP extraction; MinerU CLI, cloud route, and local HTTP success/failure/retry; metadata templates and evidence; heading/article formatting; segmentation/keyword rules; HTML tables with merged cells; image links; JSON Schema and secret redaction; output ZIP/folder structure and empty `images/`; original-body preservation; and the new Qwen provider and local HTTP MinerU adapters. The 2026-12-29 tests add the policy/law template tails and doc-number evidence, one-time default-public settings migration, sensitivity labels/source scanning and exact-name approval gating for both the assistant and MinerU, default-unchecked per-file approval dialog, policy-only Chinese ordinal headings, and whitespace cleanup with repairs.
+Test coverage includes DOCX/PDF ingestion and safe ZIP extraction; MinerU CLI, cloud route, and local HTTP success/failure/retry; metadata templates and evidence; heading/article formatting; segmentation/keyword rules; HTML tables with merged cells; image links; JSON Schema and secret redaction; output ZIP/folder structure and empty `images/`; original-body preservation; and the new Qwen provider and local HTTP MinerU adapters. Web tests cover same-origin/security headers, upload/preflight limits, queue/cancel, preview/edit/recheck round trips, finding confirmation, artifact/image/original/ZIP downloads, path traversal, per-file remote approval, provider URL isolation, secret-free settings, and no-Qt startup. The Linux CI job installs Web-only requirements, runs these tests, builds the Docker image and smoke-tests `/api/health` and the static shell. The 2026-12-29 tests add the policy/law template tails and doc-number evidence, one-time default-public settings migration, sensitivity labels/source scanning and exact-name approval gating for both the assistant and MinerU, default-unchecked per-file approval dialog, policy-only Chinese ordinal headings, and whitespace cleanup with repairs.
 
 The local Qwen and HTTP MinerU clients were tested with fake HTTP transports, not a live LAN server. No real user documents were sent to those endpoints during this work. Validate your server address with the Settings connection check and a public sample before a full batch.
 
@@ -183,21 +195,24 @@ docclean/               application source
   validator.py          automated review checks
   conversion/           mineru.py (CLI), mineru_cloud.py (official), mineru_local.py (HTTP)
   ai/                   DeepSeek and Qwen clients, prompts, usage, provider factory
+  web/                  FastAPI JSON API, WebStore queue/jobs, safe resource downloads, static UI
   config/defaults.py    metadata templates, categories, defaults for services/models
   packager.py           three-item deliverable folders; optional explicit ZIP
   process_store.py      separate local audit/process materials
 tests/                  pytest suite
-docs/                   illustrated manual (Chinese), process notes, GitHub release notes
+docs/                   illustrated manual (Chinese), Web/Linux guide, process notes, GitHub release notes
 examples/               offline sample inputs, three-item outputs, sample process audit
 packaging/              PyInstaller spec and Windows build script
 requirements*.txt       runtime and development dependencies
 run.bat / run_app.py    source launcher and packaging entry point
+run_web.bat / run_web.py  Web edition launcher (loopback by default)
 ```
 
 ## Documentation
 
 - [README.md](README.md) — complete Chinese guide, settings reference, CLI, troubleshooting.
 - [Windows illustrated manual](docs/操作手册.md) · [offline HTML version](docs/操作手册.html)
+- [Web usage & Linux deployment (Chinese)](docs/Web使用与Linux部署.md) · [six real Edge screenshots](docs/images/web/01-upload.png)
 - [处理流程说明.md](docs/处理流程说明.md) — module-level pipeline and design notes.
 - [测试结果.md](测试结果.md) — tested scenarios and known limits.
 - [GitHub publishing notes](docs/GitHub发布说明.md) — repository description, topics, and safe upload checklist.
