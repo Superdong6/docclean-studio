@@ -26,6 +26,7 @@ from .config.defaults import (
 from .conversion.mineru import MinerUAdapter
 from .conversion.mineru_cloud import MinerUCloudAdapter
 from .conversion.mineru_local import LocalMinerUAdapter
+from .form_layout import restore_form_layouts
 from .errors import (
     CancelledError, ConversionError, ConversionIncomplete, DocCleanError,
     MinerUNotAvailable,
@@ -865,6 +866,42 @@ class DocumentProcessor:
         return "**目次**" in head and "**前言**" in head
 
     # ------------------------------------------------------------------
+    def _apply_form_layout_restore(self, out):
+        """Restore visual form rows from MinerU layout boxes, before caching.
+
+        Only layout.json text boxes are used. If unavailable or inconsistent the
+        converted original Markdown is returned unchanged. No model call, no guess.
+        """
+        if not getattr(out, "markdown", ""):
+            return out
+        try:
+            restored, report = restore_form_layouts(out.markdown, out.artifacts or [])
+        except Exception as exc:  # layout is optional; never break conversion
+            msg = f"表单版式恢复跳过（保留原 Markdown）：{exc}"
+            if not any(str(item).startswith("表单版式恢复跳过") for item in (out.warnings or [])):
+                out.warnings = list(out.warnings or []) + [msg]
+            self.logger(msg)
+            return out
+        if report.changed:
+            out.markdown = restored
+            msg = (
+                f"已按 MinerU 版面坐标还原 {report.headers} 个两列表单表头 / "
+                f"{report.footers} 个多列表单表尾（GFM 布局；仅调整空间配对与换行，未改写文字），"
+                "字段配对仍应人工对照原页")
+            if report.partial_footers or report.missing_footers:
+                msg += (
+                    f"；其中 {report.partial_footers} 个表尾只识别到 2 个字段，"
+                    f"{report.missing_footers} 个表尾识别不足，未编造缺失字段"
+                )
+            if msg not in (out.warnings or []):
+                out.warnings = list(out.warnings or []) + [msg]
+            self.logger(msg)
+        for warning in report.warned:
+            if warning not in (out.warnings or []):
+                out.warnings = list(out.warnings or []) + [warning]
+        return out
+
+    # ------------------------------------------------------------------
     def _convert(self, item: CollectedInput, job: Path, images_dir: Path,
                  record: DocumentRecord, options: ProcessOptions):
         """转换入口：智能体模式下按内容哈希复用历史转换成果。"""
@@ -878,7 +915,8 @@ class DocumentProcessor:
                 detail="程序需要对原始文件重新转换；重复导入成果 MD 会造成元数据/关键词/正文重复。")
         cache_dir = str(getattr(options, "cache_dir", "") or "")
         if not cache_dir:
-            return self._convert_uncached(item, job, images_dir, record, options)
+            return self._apply_form_layout_restore(
+                self._convert_uncached(item, job, images_dir, record, options))
         cache = ConversionCache(cache_dir)
         key = cache.key_for(
             record.sha256, record.suffix, self.settings,
@@ -898,7 +936,8 @@ class DocumentProcessor:
             cached.log_path = str(job / "convert-cache.log")
             self.logger(f"转换缓存命中：{record.sha256[:12]}（本次不重新调用转换器）")
             return cached
-        out = self._convert_uncached(item, job, images_dir, record, options)
+        out = self._apply_form_layout_restore(
+            self._convert_uncached(item, job, images_dir, record, options))
         if cache.put(key, out, images_dir):
             self.logger(f"转换结果已缓存：{key[:12]}")
         return out

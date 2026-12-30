@@ -6,13 +6,14 @@
 
 - `main` 新源码增加自己的 **Web 工作台**：`docclean/web/`（FastAPI + 原生静态前端）直接调用同一 `docclean` 清洗/质检/复核内核，不是同事原有 Web 项目；后者目录原样保留、只读。定位是本机/内网单团队：默认只监听 `127.0.0.1:8765`、单进程单 worker、默认完全离线、无内置账号。
 - 文件：`run_web.bat`、`run_web.py`、`docclean/web/`、`requirements-web.txt`、`requirements-web-dev.txt`、`Dockerfile`、`.dockerignore`、`docs/Web使用与Linux部署.md` 及 `docs/images/web/` 七张真实浏览器截图。Linux 运行不装 PySide6。
-- 新工作流 `test-linux-web` 与现有 `test-windows` 并行：Ubuntu 上安装仅 Web 依赖，跑 11 个 Web API/入口测试，再真实 `docker build` 和运行容器 `/api/health`+静态页 smoke。本机 260 passed, 2 skipped, 10.07 s（初版 Web 提交时；质量整改及表单修复后为 274 passed, 2 skipped, 14.21 s）；本机未装 Docker，容器构建由 runner 实测；真实内网 Qwen/MinerU 仍需用户配置后验证。
+- 新工作流 `test-linux-web` 与现有 `test-windows` 并行：Ubuntu 上安装仅 Web 依赖，跑 11 个 Web API/入口测试，再真实 `docker build` 和运行容器 `/api/health`+静态页 smoke。本机 260 passed, 2 skipped, 10.07 s（初版 Web 提交时；表单版式修复后为 282 passed, 2 skipped, 7.69 s）；本机未装 Docker，容器构建由 runner 实测；真实内网 Qwen/MinerU 仍需用户配置后验证。
 - 发布安全：`Dockerfile` 非 root（UID 10001）；上传默认上限 512 MB；同源检查、CSP、路径越界拒绝；配置/任务数据在挂载卷 `/data`，不入库；Web 设置页不收 API Key，用服务环境变量（`DEEPSEEK_API_KEY`/`MINERU_API_TOKEN`，千问可选 `DOCCLEAN_API_KEY`），Linux 不用 Windows DPAPI；guard/security>1 的逐文件远程批准仍生效。
 - **旧 v1.0.0 Release/资产和本机旧 dist 不含 Web 版、2026-12-29 的默认公开/模板尾/guard/中文序号修正。** 本轮遵循不重建本地 EXE 的约定。最新 `main` 的 [CI run 52574505503](https://github.com/Superdong6/docclean-studio/actions/runs/52574505503) 已 **success**（commit `e9c1dd4`）：Windows job 为 262 passed；Linux Web job 为 11 passed，Docker 构建与容器 smoke 也通过。是否打新版本标签尚未执行；Web 部署以 `main` 源码 + 新依赖安装说明为准。
 
 
 - **2026-12-30 后续质量整改（源码，未重打包）**：新增 11 项回归（合计 271 passed, 2 skipped, 8.03 s）；修复旧式目次逐条换行、目次/页眉干扰标题/引用标准/英文题名提取、HTML 表格 rowspan/colspan 占用、表内多条注记换行与无横线表头识别；Web 左栏 PDF 记录改同源 iframe 预览原 PDF（仅 `?inline=1` GET/HEAD 例外，其它响应仍 CSP+DENY）。已用历史 HJ1175 旧 raw 做内存复跑并用 headless Edge 查看原 PDF 页；旧任务结果未自动改，需要重处理原始文件。本轮未改旧 EXE/dist/v1.0.0 资产；下一轮 CI 以推送后的 Actions 为准。
 - **2026-12-30 表头/表尾表单字段修复（源码，未重打包）**：政策统计表的表号、制定机关、批准文号、填报单位、有效期至、单位负责人、填表人等字段不再被 OCR 拼段合并；每字段独占一行（两尾随空格硬换行），不生成关键词/不请求模型；同一行粘连字段按保守标签拆分；Validator 不误报缺词并把表头表尾列为人工对照原表。新增 `tests/test_policy_form_fields.py` 3 项，全量 274 passed, 2 skipped, 14.21 s；桌面和 Web 都通过同一 Cleaner 与 Validator 生效。旧服务需重启、原文件需重新处理，旧任务不变。
+- **2026-12-30 MinerU 表单版式 GFM 还原（源码，未重打包）**：新增 `docclean/form_layout.py`，按 MinerU `layout.json` 的段落/表格脚注 bbox 把政策统计表的两列表头、三列表尾配回空间顺序，用空白表头 GFM 表与单元格 `<br>`，仅重排原文、不改字；无布局数据/歧义则保留逐行并标记待复核；转换在写缓存前恢复，`CONVERSION_ROUTE_REVISION = mineru-form-layout-2026-12-30`。桌面和 Web 共用 Cleaner/Validator/markdown_preview；新增 8 项回归，全量 282 passed, 2 skipped, 7.69 s。真实政策 raw 只读内存复跑恢复 28 个两列表头、20 个可恢复表尾、48 个 GFM 布局表（raw 101441→103124）；其中 16 个三列表尾、4 个表尾只识别到两字段按两列并警告、8 个表尾识别不足保留逐行并警告（缺失字段不编造，共 12 条警告）；修复 `\_市` 转义下划线漏识别导致跨表串行并加回归。未改旧任务、未重建 EXE/dist/v1.0.0，需重启服务并重新处理原文件。
 
 ## 历史公开状态（2026-12-22）
 

@@ -198,7 +198,7 @@ def _formula(tex: str, display: bool = False) -> str:
     return '<span class="math">' + inner + "</span>"
 
 
-def _inline(text: str) -> str:
+def _inline(text: str, *, protect_form_blanks: bool = False) -> str:
     text = text or ""
     placeholders: dict[str, str] = {}
 
@@ -214,7 +214,16 @@ def _inline(text: str) -> str:
     text = re.sub(r"\$\$(.+?)\$\$", lambda m: keep(_formula(m.group(1), True)), text,
                   flags=re.S)
     text = INLINE_MATH_RE.sub(lambda m: keep(_formula(m.group(1), False)), text)
+    # GFM form-layout cells use <br> for visual lines inside one cell.  Preserve
+    # these real line breaks through escaping; all other angle brackets remain
+    # escaped as text.
+    text = re.sub(r"<br\s*/?>", lambda m: keep("<br>"), text, flags=re.I)
     text = html.escape(text, quote=False)
+    if protect_form_blanks:
+        # In a blank-header GFM form layout, runs of underscores are fill lines
+        # (_____省), not Markdown __bold__. Keep their literal text in ordinary
+        # documents/tables so real emphasis continues to render.
+        text = re.sub(r"_{2,}", lambda m: keep(m.group(0)), text)
 
     def image(m: re.Match) -> str:
         alt = m.group(1)
@@ -297,6 +306,7 @@ def _pipe_table(lines: list[str], idx: int) -> tuple[str, int] | None:
         return [c.strip() for c in line.strip().strip("|").split("|")]
 
     header = cells(lines[idx])
+    form_blanks = bool(header) and all(not c.strip() for c in header)
     rows: list[list[str]] = []
     i = idx + 2
     while i < len(lines) and "|" in lines[i] and lines[i].strip():
@@ -306,7 +316,8 @@ def _pipe_table(lines: list[str], idx: int) -> tuple[str, int] | None:
     out.extend("<th>" + _inline(c) + "</th>" for c in header)
     out.append("</tr></thead><tbody>")
     for row in rows:
-        out.append("<tr>" + "".join("<td>" + _inline(c) + "</td>" for c in row) + "</tr>")
+        out.append("<tr>" + "".join(
+            "<td>" + _inline(c, protect_form_blanks=form_blanks) + "</td>" for c in row) + "</tr>")
     out.append("</tbody></table>")
     return "\n".join(out), i
 

@@ -19,7 +19,9 @@ from .models import ConversionOutput, ImageAsset, write_json
 from .utils import now_iso
 
 
-CONVERSION_ROUTE_REVISION = "unified-cloud-word-pdf-2026-12-21"
+# 2026-12-30: restore two-column headers / multi-column footers from MinerU layout boxes.
+# Old cached raw Markdown lacks those GFM form-layout rows and must not be reused.
+CONVERSION_ROUTE_REVISION = "mineru-form-layout-2026-12-30"
 
 
 def _digest(payload: Any) -> str:

@@ -13,6 +13,7 @@ from .config.defaults import (
 from .markdown_parser import (
     KEYWORD_RE, is_page_number_line, looks_like_toc_title, parse_markdown,
 )
+from .form_layout import is_form_layout_markdown
 from .markdown_tables import html_table_caption, validate_html_table
 from .models import (
     LEVEL_FAIL, LEVEL_PASS, LEVEL_REVIEW, CheckSummary, Finding,
@@ -423,6 +424,7 @@ class Validator:
         self.scope.append("关键词覆盖/编号/位置/空行/重复")
         routing_headers = 0
         form_fields = 0
+        form_layout_tables = 0
         heading = ""
         last_keyword = ""
         last_heading = ""
@@ -510,6 +512,9 @@ class Validator:
                              f"{cjk} 字段落无关键词", line=block.line,
                              snippet=substantive[:40], advice="补充概括性关键词")
             if block.kind == "table":
+                if is_form_layout_markdown(block.text):
+                    form_layout_tables += 1
+                    continue
                 cap = html_table_caption(block.text)
                 if cap and idx > 0 and blocks[idx - 1].kind != "keyword":
                     self.add("07-keyword", "表格缺少关键词", LEVEL_REVIEW,
@@ -524,13 +529,21 @@ class Validator:
             self.unverifiable.append(
                 f"共 {form_fields} 组表格式表头/表尾字段按原文逐行保留，不生成关键词；"
                 "其表头/表尾含义是否完整仍应人工对照原表")
+        if form_layout_tables:
+            self.unverifiable.append(
+                f"共 {form_layout_tables} 个表格式表头/表尾按 MinerU 版面坐标还原为 GFM 布局"
+                "（非内容表格，不要求表名/关键词）；两列或三列文字配对需对照原页人工确认")
 
     # 8 -----------------------------------------------------------------
     def _check_tables(self, blocks, lines: list[str]) -> None:
         self.scope.append("表格 HTML 结构/合并单元格/行列")
         count = 0
+        form_layout_count = 0
         for block in blocks:
             if block.kind != "table":
+                continue
+            if is_form_layout_markdown(block.text):
+                form_layout_count += 1
                 continue
             count += 1
             if not block.text.lstrip().startswith("<table"):
@@ -548,6 +561,10 @@ class Validator:
                          "表名应使用 <caption> 保留", line=block.line)
         if count:
             self.unverifiable.append(f"共 {count} 个表格的内容与源文档逐格对照需人工抽检")
+        if form_layout_count:
+            self.unverifiable.append(
+                f"共 {form_layout_count} 个表单版式 GFM 表（表头两列/表尾多列）由 MinerU 版面框还原，"
+                "不是内容数据表；不按 HTML 表格结构检查，字段配对和换行需人工对照原页")
 
     # 9 -----------------------------------------------------------------
     def _check_formulas(self, blocks, lines: list[str]) -> None:

@@ -21,6 +21,7 @@ from .config.defaults import CATEGORY_BY_KEY, METADATA_TEMPLATES
 from .markdown_parser import (
     Block, HTML_TABLE_START, IMAGE_ONLY_RE, KEYWORD_RE, LIST_RE, is_page_number_line, parse_markdown,
 )
+from .form_layout import is_form_layout_markdown
 from .markdown_tables import md_table_to_html, normalize_html_table, split_inline_table_notes
 from .models import ImageAsset, MetadataBlock
 from .utils import (
@@ -899,6 +900,11 @@ class Cleaner:
 
     def _prepare_media(self, block: Block, out: list[Block]) -> Block:
         if block.kind == "table":
+            if is_form_layout_markdown(block.text):
+                # MinerU layout-restored form header/footer is a GFM layout table,
+                # not a content table: preserve its blank-header shape and do not
+                # attach a caption or convert it to an HTML content table.
+                return block
             if block.text.lstrip().lower().startswith("<table"):
                 # MinerU 常输出 <table><tr><td>；补 thead/tbody 与表头 th 后再做结构校验。
                 normalized = normalize_html_table(block.text)
@@ -979,6 +985,8 @@ class Cleaner:
             out.append(block)
             i += 1
             if block.kind not in ("image", "table") or block.meta.get("caption"):
+                continue
+            if block.kind == "table" and is_form_layout_markdown(block.text):
                 continue
             if block.kind == "table":
                 from .markdown_tables import html_table_caption
@@ -1607,6 +1615,8 @@ class Cleaner:
 
     def _handle_media(self, block: Block, heading: str) -> str:
         if block.kind == "table":
+            if is_form_layout_markdown(block.text):
+                return ""
             from .markdown_tables import html_table_caption
             caption = html_table_caption(block.text) or block.meta.get("caption", "")
             if not caption:
