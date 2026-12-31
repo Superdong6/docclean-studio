@@ -31,6 +31,13 @@ _ALLOWED_ATTRS = {
 _CSS = CSSSanitizer(allowed_css_properties=[
     "max-width", "width", "height", "text-decoration", "vertical-align",
     "text-align", "font-weight", "font-style", "white-space",
+    # Restored form header/footer HTML (project template) is inline-flex.  Allow
+    # only layout/typography/border properties, never url(), expressions or
+    # positioning that could overlay the application chrome.
+    "display", "justify-content", "gap", "line-height", "margin",
+    "margin-top", "margin-bottom", "padding", "font-family", "font-size",
+    "color", "background-color", "border", "border-collapse",
+    "border-top", "border-right", "border-bottom", "border-left",
 ])
 _BODY_RE = re.compile(r"<body[^>]*>(.*?)</body>", re.S | re.I)
 

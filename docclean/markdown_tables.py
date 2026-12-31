@@ -104,6 +104,83 @@ class HtmlTableInfo:
     issues: list[TableIssue] = field(default_factory=list)
 
 
+def remove_outer_table_borders(fragment: str) -> str:
+    """Remove only the table's outermost grid lines, keeping inner cell borders.
+
+    The project template asks for HTML tables without an outer frame.  Qt's rich
+    text engine and plain Markdown viewers do not agree on :first-child CSS
+    selectors, so the border decisions are embedded on each cell.  No caption,
+    text, spans or row/column order are changed.
+    """
+    try:
+        from lxml import html as lxml_html
+        wrapper = lxml_html.fragment_fromstring(fragment, create_parent="div")
+        tables = wrapper.xpath(".//table")
+        if not tables:
+            return fragment
+        for table in tables:
+            classes = (table.get("class") or "").split()
+            if "docclean-table" not in classes:
+                classes.append("docclean-table")
+                table.set("class", " ".join(classes))
+            style = (table.get("style") or "").strip().rstrip(";")
+            table.set("style", ((style + "; ") if style else "")
+                      + "border-collapse: collapse; border: none;")
+            rows = list(table.iter("tr"))
+            if not rows:
+                continue
+            occupied: dict[int, set[int]] = {}
+            records: list[tuple[object, int, int, int, int]] = []
+            for r_idx, row in enumerate(rows):
+                col = 0
+                for cell in row:
+                    tag = str(cell.tag or "").lower()
+                    if tag not in ("td", "th"):
+                        continue
+                    while col in occupied.get(r_idx, set()):
+                        col += 1
+                    try:
+                        colspan = max(1, int(cell.get("colspan") or 1))
+                    except (TypeError, ValueError):
+                        colspan = 1
+                    try:
+                        rowspan = max(1, int(cell.get("rowspan") or 1))
+                    except (TypeError, ValueError):
+                        rowspan = 1
+                    records.append((cell, r_idx, col, r_idx + rowspan, col + colspan))
+                    for dr in range(rowspan):
+                        for dc in range(colspan):
+                            occupied.setdefault(r_idx + dr, set()).add(col + dc)
+                    col += colspan
+            total_rows = len(rows)
+            total_cols = max((end for _c, _r, _s, _re, end in records), default=0)
+            if not total_cols:
+                continue
+            for cell, r_idx, col, row_end, col_end in records:
+                # Only the outer sides are overridden.  Inner rules continue to come
+                # from the shared preview stylesheet, keeping the Markdown small and
+                # readable instead of repeating four border declarations per cell.
+                outer: list[str] = []
+                if r_idx == 0:
+                    outer.append("border-top: none")
+                if col_end >= total_cols:
+                    outer.append("border-right: none")
+                if row_end >= total_rows:
+                    outer.append("border-bottom: none")
+                if col == 0:
+                    outer.append("border-left: none")
+                if not outer:
+                    continue
+                style = (cell.get("style") or "").strip().rstrip(";")
+                cell.set("style", ((style + "; ") if style else "") + "; ".join(outer) + ";")
+        # Serialize just the first table; fragment_fromstring with a wrapper keeps
+        # the caller's surrounding whitespace out of the table block.
+        return lxml_html.tostring(tables[0], encoding="unicode", method="html").strip()
+    except Exception:
+        # A malformed table is left untouched for the validator to report.
+        return fragment
+
+
 def validate_html_table(fragment: str) -> HtmlTableInfo:
     """结构校验：标签配对、行列数一致性、span 合法性、caption。"""
 

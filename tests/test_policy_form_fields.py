@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from docclean.cleaner import Cleaner, CleanOptions
 from docclean.config.defaults import default_settings, segment_rule_for
 from docclean.markdown_parser import parse_markdown
@@ -75,8 +77,8 @@ def test_policy_form_header_footer_fields_stay_separate_and_complete():
     assert "20 年 月有效期至" not in result.markdown
     assert "单位负责人：填表人" not in result.markdown
     assert "<caption>表1 农村居民住房受损情况统计表</caption>" in result.markdown
-    assert "<th>指标名称</th><th>数量</th>" in result.markdown
-    assert "<td>倒塌住房</td><td>1</td>" in result.markdown
+    assert re.search(r"<th[^>]*>指标名称</th><th[^>]*>数量</th>", result.markdown)
+    assert re.search(r"<td[^>]*>倒塌住房</td><td[^>]*>1</td>", result.markdown)
     # 表头、表尾字段是逐行硬换行，而不是预览时合成的同一段。
     html = markdown_to_html(result.markdown)
     assert "批准文号：国统制〔2024〕82号<br>填报单位(盖章):<br>20 年 月<br>有效期至：2027 年 3 月<br>" in html

@@ -358,7 +358,44 @@ def _paragraph(lines: list[str], idx: int) -> tuple[str, int]:
     return "<p>" + body + "</p>", max(i, idx + 1)
 
 
-def _render_blocks(lines: list[str], start_line: int = 1) -> list[str]:
+def _qt_form_table(fragment: str) -> str:
+    """Qt rich text has no flexbox; render the saved HTML flex row as a borderless table."""
+    try:
+        from lxml import html as lxml_html
+        root = lxml_html.fragment_fromstring(fragment, create_parent="div")
+        layouts = root.xpath(
+            ".//div[contains(concat(' ', normalize-space(@class), ' '), ' docclean-form-layout ')]"
+        )
+        if not layouts:
+            return fragment
+        layout = layouts[0]
+        is_header = "docclean-form-header" in (layout.get("class") or "")
+        cells: list[str] = []
+        for child in layout.xpath("./div"):
+            if is_header:
+                rows = [item.text_content().strip() for item in child.xpath("./div")]
+                cells.append("<br>".join(html.escape(value) for value in rows))
+            else:
+                cells.append(html.escape(child.text_content().strip()))
+        if not cells:
+            return fragment
+        width = "85%" if is_header else "100%"
+        margin = "margin-bottom:10px;" if is_header else "margin-top:15px;"
+        return (
+            '<table border="0" cellspacing="0" cellpadding="0" width="' + width + '" '
+            'style="border:none; border-collapse:collapse; ' + margin + '">'
+            '<tr>' + "".join(
+                '<td style="border:none; padding:0 10px 0 0; vertical-align:top;">'
+                + cell + "</td>" for cell in cells) + "</tr></table>"
+        )
+    except Exception:
+        # If the optional compatibility transform fails, the saved fragment is
+        # still valid HTML.  It is never silently removed or rewritten on disk.
+        return fragment
+
+
+def _render_blocks(lines: list[str], start_line: int = 1, *,
+                   qt_compat: bool = False) -> list[str]:
     out: list[str] = []
     i = 0
     n = len(lines)
@@ -421,11 +458,24 @@ def _render_blocks(lines: list[str], start_line: int = 1) -> list[str]:
                 while i < n and "</table>" not in buf[-1].lower():
                     buf.append(lines[i])
                     i += 1
+            elif tag == "div" and "docclean-form-layout" in stripped:
+                # A restored form has nested column divs; the first closing tag
+                # is not the end of the block.  Consume by div nesting depth.
+                depth = len(re.findall(r"<div\b", stripped, re.IGNORECASE))
+                depth -= len(re.findall(r"</div\s*>", stripped, re.IGNORECASE))
+                while i < n and depth > 0:
+                    buf.append(lines[i])
+                    depth += len(re.findall(r"<div\b", lines[i], re.IGNORECASE))
+                    depth -= len(re.findall(r"</div\s*>", lines[i], re.IGNORECASE))
+                    i += 1
             elif tag in ("figure", "div", "section", "details", "pre"):
                 while i < n and f"</{tag}>" not in buf[-1].lower():
                     buf.append(lines[i])
                     i += 1
-            emit(_math_in_html("\n".join(buf)), block_line)
+            snippet = _math_in_html("\n".join(buf))
+            if qt_compat and "docclean-form-layout" in snippet:
+                snippet = _qt_form_table(snippet)
+            emit(snippet, block_line)
             continue
 
         m = IMAGE_RE.match(stripped)
@@ -505,7 +555,8 @@ def _extract_metadata(lines: list[str]) -> tuple[list[tuple[str, str]], int]:
     return rows, i
 
 
-def markdown_to_html(markdown: str, *, title: str = "") -> str:
+def markdown_to_html(markdown: str, *, title: str = "",
+                     qt_compat: bool = False) -> str:
     """把清洗后的 Markdown 渲染为完整 HTML 文档。"""
     text = (markdown or "").replace("\r\n", "\n").replace("\r", "\n")
     lines = text.split("\n")
@@ -514,7 +565,7 @@ def markdown_to_html(markdown: str, *, title: str = "") -> str:
     if rows:
         body.append('<a name="mdline-1"></a>')
         body.append(_meta_table(rows))
-    body.extend(_render_blocks(lines[start:], start + 1))
+    body.extend(_render_blocks(lines[start:], start + 1, qt_compat=qt_compat))
     css = """
     html { background-color: #ffffff; color-scheme: light; }
     body { background-color: #ffffff; color: #172033;

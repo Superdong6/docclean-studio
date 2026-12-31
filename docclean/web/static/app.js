@@ -26,6 +26,10 @@
     previewTimer: null,
     caretTimer: null,
     previewAnchors: [],
+    pageCount: 0,
+    rawLoadSeq: 0,
+    scrollSyncBusy: false,
+    scrollSyncTimer: null,
     recordLoadSeq: 0,
     uploadBusy: false,
     creating: false,
@@ -1132,6 +1136,84 @@
     });
   }
 
+  function syncScroller(source, target) {
+    var toggle = $('syncScroll');
+    if (!toggle || !toggle.checked || !source || !target) return;
+    if (state.scrollSyncBusy) return;
+    var sourceMax = source.scrollHeight - source.clientHeight;
+    var targetMax = target.scrollHeight - target.clientHeight;
+    if (sourceMax <= 0 || targetMax <= 0) return;
+    state.scrollSyncBusy = true;
+    var ratio = Math.max(0, Math.min(1, source.scrollTop / sourceMax));
+    target.scrollTop = ratio * targetMax;
+    window.clearTimeout(state.scrollSyncTimer);
+    state.scrollSyncTimer = window.setTimeout(function () {
+      state.scrollSyncBusy = false;
+    }, 110);
+  }
+
+  function updatePdfPageLabel() {
+    var box = $('rawPdf');
+    if (box.hidden || !state.pageCount) return;
+    var max = box.scrollHeight - box.clientHeight;
+    var current = 1;
+    if (max > 0) {
+      current = Math.round((box.scrollTop / max) * (state.pageCount - 1)) + 1;
+      current = Math.max(1, Math.min(state.pageCount, current));
+    }
+    $('rawHeading').textContent = '原始 PDF（第 ' + current + ' / ' + state.pageCount + ' 页；与右侧预览大致联动）';
+  }
+
+  async function loadRawPdfPages(pdfBase, seq) {
+    var box = $('rawPdf');
+    box.innerHTML = '';
+    var wait = document.createElement('div');
+    wait.className = 'pdf-pages-empty';
+    wait.textContent = '正在加载原始 PDF 页…';
+    box.appendChild(wait);
+    try {
+      var meta = await api(pdfBase + '/pdf');
+      if (seq !== state.rawLoadSeq) return;
+      var count = Number(meta && meta.pages) || 0;
+      if (count < 1) throw new Error('PDF 没有可显示的页面');
+      var sizes = Array.isArray(meta && meta.sizes) ? meta.sizes : [];
+      state.pageCount = count;
+      var parts = [];
+      for (var n = 1; n <= count; n++) {
+        var size = sizes[n - 1];
+        var ratio = (Array.isArray(size) && size.length === 2 && Number(size[0]) > 0 && Number(size[1]) > 0)
+          ? ' style="aspect-ratio:' + Number(size[0]) + ' / ' + Number(size[1]) + '"' : '';
+        parts.push(
+          '<div class="pdf-page" data-page="' + n + '"' + ratio + '>' +
+          '<img src="' + pdfBase + '/pages/' + n + '?width=1100" loading="lazy" decoding="async" ' +
+          'alt="原始 PDF 第 ' + n + ' 页">' +
+          '<span class="pdf-page-no">第 ' + n + ' 页</span></div>'
+        );
+      }
+      box.innerHTML = parts.join('');
+      box.scrollTop = 0;
+      $('rawHeading').textContent = '原始 PDF（共 ' + count + ' 页；与右侧预览大致联动）';
+      var images = box.querySelectorAll('img');
+      for (var k = 0; k < images.length; k++) {
+        images[k].addEventListener('error', function () {
+          var page = this.closest ? this.closest('.pdf-page') : null;
+          if (!page) return;
+          page.innerHTML = '<div class="pdf-pages-empty">该页渲染失败，请使用上方“新窗口打开 PDF”。</div>';
+        });
+      }
+    } catch (err) {
+      if (seq !== state.rawLoadSeq) return;
+      state.pageCount = 0;
+      box.innerHTML = '';
+      var failed = document.createElement('div');
+      failed.className = 'pdf-pages-empty';
+      failed.textContent = '原始 PDF 页图暂不可用：' + (err && err.message ? err.message : err) +
+        '。请使用上方“新窗口打开 PDF”。';
+      box.appendChild(failed);
+      $('rawHeading').textContent = '原始 PDF（页图预览不可用）';
+    }
+  }
+
   function renderRecord() {
     var rec = state.record;
     if (!rec) { $('recordArea').hidden = true; return; }
@@ -1161,26 +1243,27 @@
     editor.setSelectionRange(0, 0);
     $('previewPane').scrollTop = 0;
     updateGutter();
-    // PDF 保留原页供逐页对照：左栏直接嵌入同源原始 PDF，不再只给 OCR 文本。
+    // 原始 PDF 由服务端按页渲染为图片：浏览器内置插件无法可靠地报告
+    // 滚动位置，而页图容器可以和右侧预览做真实的两向滚动联动。
     var rawUrl = '/api/jobs/' + encodeURIComponent(state.jobId) + '/records/' + state.recordIdx + '/original';
     var rawPdf = $('rawPdf');
     var rawText = $('rawText');
     var isPdf = rec.suffix === '.pdf' || /\.pdf$/i.test(rec.original_name || '');
+    state.rawLoadSeq += 1;
+    var rawSeq = state.rawLoadSeq;
+    state.pageCount = 0;
+    rawPdf.innerHTML = '';
+    rawPdf.scrollTop = 0;
     if (isPdf) {
       var pdfUrl = rawUrl + '?inline=1';
       rawText.hidden = true;
       rawPdf.hidden = false;
-      if (rawPdf.getAttribute('data-src') !== pdfUrl) {
-        rawPdf.setAttribute('data-src', pdfUrl);
-        rawPdf.src = pdfUrl;
-      }
-      $('rawHeading').textContent = '原始 PDF（浏览器内预览，未清洗）';
+      $('rawHeading').textContent = '正在加载原始 PDF 页…';
       $('rawPdfLink').href = pdfUrl;
       $('rawPdfLink').hidden = false;
+      loadRawPdfPages(rawUrl, rawSeq);
     } else {
       rawPdf.hidden = true;
-      rawPdf.removeAttribute('src');
-      rawPdf.removeAttribute('data-src');
       rawText.hidden = false;
       $('rawText').innerHTML = textWithLineNumbers(rec.raw_markdown || '');
       $('rawHeading').textContent = '原始解析文本（未清洗，只读）';
@@ -1493,6 +1576,30 @@
     });
     $('saveMarkdownBtn').addEventListener('click', saveMarkdown);
     $('revertMarkdownBtn').addEventListener('click', revertMarkdown);
+
+    // 原始 PDF 页图与清洗预览按滚动比例双向联动；用户可保留关闭偏好。
+    try {
+      if (window.localStorage.getItem('docclean.syncScroll') === '0') {
+        $('syncScroll').checked = false;
+      }
+    } catch (ignore) {}
+    $('syncScroll').addEventListener('change', function () {
+      try {
+        window.localStorage.setItem('docclean.syncScroll', this.checked ? '1' : '0');
+      } catch (ignore) {}
+    });
+    $('rawPdf').addEventListener('scroll', function () {
+      syncScroller(this, $('previewPane'));
+      updatePdfPageLabel();
+    });
+    $('rawText').addEventListener('scroll', function () {
+      syncScroller(this, $('previewPane'));
+    });
+    $('previewPane').addEventListener('scroll', function () {
+      var raw = $('rawPdf').hidden ? $('rawText') : $('rawPdf');
+      syncScroller(this, raw);
+      if (!$('rawPdf').hidden) updatePdfPageLabel();
+    });
 
     $('metaTableBody').addEventListener('input', function () { state.metaDirty = true; syncButtons(); });
     $('saveMetaBtn').addEventListener('click', saveMetadata);

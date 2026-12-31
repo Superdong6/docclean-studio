@@ -163,6 +163,9 @@
           <div class="compare-toolbar">
             <div><strong>清洗后 Markdown（可编辑）</strong> <span id="dirtyBadge" class="dirty-badge" hidden>● 有未保存修改</span></div>
             <div class="actions-inline">
+              <label class="sync-toggle" title="滚动原始 PDF 或右侧预览时，按大致页/位置比例同步另一侧">
+                <input id="syncScroll" type="checkbox" checked> 左右联动滚动
+              </label>
               <button id="revertMarkdownBtn" class="btn tiny" type="button">撤销未保存改动</button>
               <button id="saveMarkdownBtn" class="btn primary" type="button">保存并重新质检</button>
             </div>
@@ -173,7 +176,7 @@
                 <h4 id="rawHeading">原始解析文本（未清洗，只读）</h4>
                 <a id="rawPdfLink" class="tiny-link" target="_blank" rel="noopener" hidden>新窗口打开 PDF ↗</a>
               </div>
-              <iframe id="rawPdf" class="pdf-preview" title="原始 PDF 预览" hidden></iframe>
+              <div id="rawPdf" class="pdf-preview pdf-pages" role="document" aria-label="原始 PDF 逐页预览" hidden></div>
               <pre id="rawText" class="lineText" tabindex="0"></pre>
             </div>
             <div class="code-panel">

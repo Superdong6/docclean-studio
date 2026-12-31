@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import os
 import re
 from dataclasses import dataclass, field, asdict
@@ -34,6 +35,8 @@ CHAPTER_RE = re.compile(r"^(第[一二三四五六七八九十百千零〇0-9]+[
 NUMBERED_ITEM_RE = re.compile(
     r"^\s*(?:[0-9]{1,3}(?:\.[0-9]{1,3}){0,4}|[A-Za-z]\d+(?:\.[0-9]{1,3})+|[a-z][)）]"
     r"|[①-⑳]|[（(][0-9一二三四五六七八九十]{1,3}[)）])[.．、]?\s+\S")
+ITEM_NUMBER_PREFIX_RE = re.compile(
+    r"^\s*(?:[0-9]{1,3}[.．、)]|[（(][0-9一二三四五六七八九十]{1,3}[)）]|[①-⑳]|[a-zA-Z][)）])\s*")
 TOP_LEVEL_ITEM_RE = re.compile(
     r"^\s*(?:[0-9]{1,3}(?:\.[0-9]{1,3}){0,4}|[①-⑳]"
     r"|[（(][0-9一二三四五六七八九十]{1,3}[)）])[.．、]?\s+\S")
@@ -925,6 +928,14 @@ class Cleaner:
                                            html[:80], "统一使用 HTML 表格以保留结构"))
                 block = Block("table", html, block.line, meta={**block.meta, "html": True})
         block = self._attach_caption(block, out)
+        if block.kind == "table" and block.meta.get("html") and not is_form_layout_markdown(block.text):
+            from .markdown_tables import remove_outer_table_borders
+            bordered = remove_outer_table_borders(block.text)
+            if bordered != block.text:
+                self.repairs.append(Repair(
+                    block.line, "去除表格外边缘线", "HTML 表格含外框线", "保留内部格线",
+                    "按项目模板仅去掉最外层边框，文字、合并单元格与表名不变"))
+                block = Block("table", bordered, block.line, meta={**block.meta, "html": True})
         return block
 
     def _attach_caption(self, block: Block, out: list[Block]) -> Block:
@@ -1354,9 +1365,37 @@ class Cleaner:
             out.append(text + "  ")
             return
         lead = self._in_article and self._article_pending
+        multi = len(segments) > 1
+        shared_kw = ""
+        if multi:
+            # A long paragraph is one semantic unit: balance the chunks, compute
+            # one topic keyword for the whole unit, and repeat the same keyword
+            # before every chunk.  Never let each chunk invent a different label.
+            if subitem and not lead:
+                shared_kw = ""
+            elif self.category == "standard" and not self._heading_keyword_active:
+                shared_kw = ""
+            elif self._in_article and not lead:
+                shared_kw = ""
+            else:
+                # When the heading already provided the keyword, derive a more
+                # specific topic label instead of duplicating the heading twice.
+                topic_hint = "" if self._heading_keyword_active else hint
+                block_id = self._block_id(text, heading, block.line)
+                shared_kw = self._keyword_for(
+                    text, heading=topic_hint, is_new=True, force=lead,
+                    avoid_key=heading, block_id=block_id)
+                if shared_kw == heading and self._heading_keyword_active:
+                    shared_kw = ""
+                if (not self.remote_keyword_ids and not subitem
+                        and (lead or count_cjk(text) > self.rule.min_chars_for_keyword)
+                        and not (self._in_article and not lead)):
+                    self._request_keyword(block_id, text, heading, block.line)
         for idx, seg in enumerate(segments):
             force = lead and idx == 0
-            if subitem and not force:
+            if multi:
+                kw = shared_kw
+            elif subitem and not force:
                 # a）/（b）等从属分点由父标题或所在条目统摄，不单独加关键词。
                 kw = ""
             elif self.category == "standard" and not self._heading_keyword_active:
@@ -1394,6 +1433,44 @@ class Cleaner:
         if lead:
             self._article_pending = False
 
+    def _long_list_topic(self, text: str, heading: str, block: Block) -> str:
+        """Topic keyword for one long list item under an already-keyworded heading."""
+        if not self.options.add_keywords:
+            return ""
+        topic_text = ITEM_NUMBER_PREFIX_RE.sub("", text, count=1).strip() or text
+        block_id = self._block_id(topic_text, heading, block.line)
+        kw = self._keyword_for(topic_text, heading="", is_new=True, force=True,
+                               avoid_key=heading, block_id=block_id)
+        if kw == heading:
+            # Do not duplicate the heading keyword on two consecutive lines; the
+            # heading keyword already covers this section, while every long chunk
+            # will share the more specific topic label below.
+            kw = ""
+        if not self.remote_keyword_ids:
+            self._request_keyword(block_id, topic_text, heading, block.line)
+        return kw
+
+    def _emit_long_list_item(self, item: list[str], block: Block, out: list[str],
+                             keyword: str, source: str) -> bool:
+        """Split one over-limit list item at balanced sentence boundaries.
+
+        The first chunk keeps any '1.'/'（一）' numbering; continuation chunks do
+        not get invented numbering.  Every chunk gets the same keyword.
+        """
+        text = " ".join(line.strip() for line in item)
+        if len(text) <= self.rule.max_chars:
+            return False
+        segments = self._segment(text)
+        if len(segments) <= 1:
+            return False
+        for segment in segments:
+            if keyword:
+                out.append(f"**{keyword}**  ")
+                self.keywords.append(self._kw_record(keyword, block, source))
+            out.append(segment + "  ")
+        out.append("")
+        return True
+
     def _render_list(self, block: Block, heading: str, out: list[str]) -> None:
         lines = [l for l in block.text.split("\n") if l.strip()]
         if not lines:
@@ -1408,17 +1485,28 @@ class Cleaner:
         if out and out[-1] != "":
             out.append("")
         if self._heading_keyword_active:
-            # 父标题关键词已统摄本节；a）/（b）等从属分点不产生多余关键词。
-            out.extend(x.rstrip() for x in lines)
+            # The heading keyword covers short items; a long item is semantically
+            # split and gets one more-specific keyword repeated on every chunk.
+            for item in items:
+                text = " ".join(x.strip() for x in item)
+                if len(text) > self.rule.max_chars:
+                    kw = self._long_list_topic(text, heading, block)
+                    if self._emit_long_list_item(item, block, out, kw, "list-item"):
+                        continue
+                out.extend(x.rstrip() for x in item)
             out.append("")
             return
         if self.category == "standard":
-            # 标准条款下的 a)/b)/c) 等分点由条款标题关键词统摄，不逐项加词。
-            out.extend(x.rstrip() for x in lines)
+            # Standard subitems are covered by the clause heading keyword.  Long
+            # ones still need semantic splitting, but never a new keyword.
+            for item in items:
+                if not self._emit_long_list_item(item, block, out, "", "list"):
+                    out.extend(x.rstrip() for x in item)
             out.append("")
             return
         if self._in_article:
-            # 法条下的分点列表：只保留一个概括条文内容的关键词，不逐项复制。
+            # One keyword covers the whole article/list; a long item repeats that
+            # same keyword for each chunk so a chunk is never left unlabeled.
             whole = " ".join(x.strip() for x in lines)
             kw = ""
             block_id = self._block_id(whole, heading, block.line)
@@ -1428,20 +1516,29 @@ class Cleaner:
                 if not self.remote_keyword_ids and not self._heading_keyword_active:
                     self._request_keyword(block_id, whole, heading, block.line)
                 self._article_pending = False
-            if kw:
-                out.append(f"**{kw}**  ")
-                self.keywords.append(self._kw_record(kw, block, "list"))
-            out.extend(x.rstrip() for x in lines)
+            emitted = False
+            for item in items:
+                if self._emit_long_list_item(item, block, out, kw, "list"):
+                    emitted = emitted or bool(kw)
+                    continue
+                if kw and not emitted:
+                    out.append(f"**{kw}**  ")
+                    self.keywords.append(self._kw_record(kw, block, "list"))
+                    emitted = True
+                out.extend(x.rstrip() for x in item)
             out.append("")
             return
         if independent and self.rule.keyword_for_numbered:
             for item in items:
                 text = " ".join(x.strip() for x in item)
-                block_id = self._block_id(text, heading, block.line)
-                kw = self._keyword_for(text, heading=heading, is_new=True, force=True,
+                topic_text = ITEM_NUMBER_PREFIX_RE.sub("", text, count=1).strip() or text
+                block_id = self._block_id(topic_text, heading, block.line)
+                kw = self._keyword_for(topic_text, heading=heading, is_new=True, force=True,
                                        block_id=block_id)
                 if not self.remote_keyword_ids:
-                    self._request_keyword(block_id, text, heading, block.line)
+                    self._request_keyword(block_id, topic_text, heading, block.line)
+                if self._emit_long_list_item(item, block, out, kw, "list-item"):
+                    continue
                 if kw:
                     out.append(f"**{kw}**  ")
                     self.keywords.append(self._kw_record(kw, block, "list-item"))
@@ -1454,10 +1551,16 @@ class Cleaner:
                                    block_id=block_id)
             if not self.remote_keyword_ids:
                 self._request_keyword(block_id, whole, heading, block.line)
-            if kw:
-                out.append(f"**{kw}**  ")
-                self.keywords.append(self._kw_record(kw, block, "list"))
-            out.extend(x.rstrip() for x in lines)
+            any_long = False
+            for item in items:
+                if self._emit_long_list_item(item, block, out, kw, "list"):
+                    any_long = True
+                    continue
+                if kw and not any_long:
+                    out.append(f"**{kw}**  ")
+                    self.keywords.append(self._kw_record(kw, block, "list"))
+                    any_long = True
+                out.extend(x.rstrip() for x in item)
             out.append("")
 
     # ------------------------------------------------------------------
@@ -1465,29 +1568,109 @@ class Cleaner:
         if len(text) <= self.rule.max_chars:
             return [text]
         sentences = split_sentences(text) or [text]
-        segments: list[str] = []
-        current = ""
-        for sent in sentences:
-            if len(sent) > self.rule.max_chars:
-                self.warnings.append(
-                    f"单句超过{self.rule.max_chars}字，未在句中截断，已保留原句：{sent[:30]}...")
-                if current:
+        if any(len(sent) > self.rule.max_chars for sent in sentences):
+            # A single sentence longer than the limit cannot be split without
+            # cutting mid-sentence.  Keep it whole and disclose it for review.
+            self.warnings.append(
+                f"单句超过{self.rule.max_chars}字，未在句中截断，已保留原句：{sentences[0][:30]}...")
+            segments: list[str] = []
+            current = ""
+            for sent in sentences:
+                if len(sent) > self.rule.max_chars:
+                    if current:
+                        segments.append(current)
+                        current = ""
+                    segments.append(sent)
+                    continue
+                if current and len(current) + len(sent) > self.rule.max_chars:
                     segments.append(current)
-                    current = ""
-                segments.append(sent)
-                continue
-            candidate = current + sent
-            if current and len(candidate) > self.rule.max_chars:
+                    current = sent
+                else:
+                    current += sent
+            if current:
                 segments.append(current)
-                current = sent
+            return [seg for seg in segments if seg.strip()]
+        if len(sentences) == 1:
+            self.warnings.append(
+                f"单句超过{self.rule.max_chars}字，未在句中截断，已保留原句：{text[:30]}...")
+            return [text]
+        # Use the minimum number of segments that still respects max_chars, then
+        # choose sentence boundaries that make their lengths as even as possible.
+        # Dynamic programming only reorders boundaries; it never cuts a sentence.
+        lengths = [len(sent) for sent in sentences]
+        total = sum(lengths)
+        minimum = 1
+        current = 0
+        for length in lengths:
+            if current and current + length > self.rule.max_chars:
+                minimum += 1
+                current = length
             else:
-                current = candidate
-                if len(current) >= self.rule.target_chars:
+                current += length
+        n = len(sentences)
+        # Guard against pathological inputs; the old greedy splitter is still
+        # semantic (sentence-boundary) but less even.
+        if minimum > 80 or n > 1200:
+            segments = []
+            current = ""
+            for sent in sentences:
+                if current and len(current) + len(sent) > self.rule.max_chars:
                     segments.append(current)
-                    current = ""
-        if current:
-            segments.append(current)
-        return [s for s in segments if s.strip()]
+                    current = sent
+                else:
+                    current += sent
+            if current:
+                segments.append(current)
+            return [seg for seg in segments if seg.strip()]
+        target = total / minimum
+        prefix = [0]
+        for length in lengths:
+            prefix.append(prefix[-1] + length)
+        inf = float("inf")
+        dp = [[inf] * (minimum + 1) for _ in range(n + 1)]
+        parent = [[-1] * (minimum + 1) for _ in range(n + 1)]
+        dp[0][0] = 0.0
+        for end in range(1, n + 1):
+            for parts in range(1, min(minimum, end) + 1):
+                best = inf
+                best_start = -1
+                for start in range(end - 1, -1, -1):
+                    seg_len = prefix[end] - prefix[start]
+                    if seg_len > self.rule.max_chars:
+                        break
+                    previous = dp[start][parts - 1]
+                    if previous == inf:
+                        continue
+                    cost = previous + (seg_len - target) ** 2
+                    if cost < best:
+                        best = cost
+                        best_start = start
+                dp[end][parts] = best
+                parent[end][parts] = best_start
+        if dp[n][minimum] == inf:
+            # Should be unreachable (minimum was computed by a feasible greedy
+            # pass), but keep the old deterministic path as a safe fallback.
+            segments = []
+            current = ""
+            for sent in sentences:
+                if current and len(current) + len(sent) > self.rule.max_chars:
+                    segments.append(current)
+                    current = sent
+                else:
+                    current += sent
+            if current:
+                segments.append(current)
+            return [seg for seg in segments if seg.strip()]
+        segments = []
+        end = n
+        for parts in range(minimum, 0, -1):
+            start = parent[end][parts]
+            if start < 0:
+                return [text]
+            segments.append("".join(sentences[start:end]))
+            end = start
+        segments.reverse()
+        return [seg for seg in segments if seg.strip()]
 
     def _heading_keyword(self, title: str) -> str:
         """标准标题关键词：去编号/英文，保留中文小标题名称。"""

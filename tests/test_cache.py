@@ -62,7 +62,7 @@ def test_unified_cloud_route_revision_invalidates_legacy_local_word_cache(tmp_pa
     kwargs = dict(security=1, force_mineru=False, mineru_cloud=True, offline=False)
     new_key = cache.key_for("sha-word", ".docx", settings, **kwargs)
     new_fingerprint = rules_fingerprint(settings)
-    assert cache_module.CONVERSION_ROUTE_REVISION == "mineru-form-layout-2026-12-30"
+    assert cache_module.CONVERSION_ROUTE_REVISION == "mineru-form-html-2026-12-31"
     monkeypatch.setattr(cache_module, "CONVERSION_ROUTE_REVISION", "legacy-local-docx")
     old_route_key = cache.key_for("sha-word", ".docx", settings, **kwargs)
     old_route_fingerprint = rules_fingerprint(settings)

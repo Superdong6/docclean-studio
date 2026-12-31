@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import stat
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import unquote
 
 from .errors import PackagingError
 from .naming import build_output_names
@@ -15,6 +17,55 @@ from .process_store import (
     fallback_audit_dir, remove_auxiliary_from_deliverable,
 )
 from .utils import safe_filename
+
+
+_MD_IMAGE_RE = re.compile(r"!\[[^\]]*\]\(([^)\n]+)\)")
+_HTML_IMAGE_RE = re.compile(
+    r"<img\b[^>]*\bsrc\s*=\s*[\"']([^\"']+)[\"']", re.IGNORECASE)
+
+
+def referenced_image_names(markdown: str) -> set[str]:
+    """Basenames used by Markdown or raw-HTML image references in the deliverable."""
+    out: set[str] = set()
+    text = markdown or ""
+    for pattern in (_MD_IMAGE_RE, _HTML_IMAGE_RE):
+        for match in pattern.finditer(text):
+            src = match.group(1).strip().split()[0].strip("<>\"'")
+            if not src or src.startswith(("http://", "https://", "data:", "blob:")):
+                continue
+            clean = unquote(src.split("#", 1)[0].split("?", 1)[0]).replace("\\", "/")
+            name = Path(clean).name
+            if name:
+                out.add(name)
+    return out
+
+
+def archive_unreferenced_images(images_dir: str | Path, markdown: str,
+                                archive_dir: str | Path) -> list[str]:
+    """Move unreferenced images out of the deliverable and into review material.
+
+    MinerU often emits a screenshot of every table in addition to its HTML table.
+    Those screenshots are not linked from the clean Markdown and have opaque hash
+    names.  Keeping them makes the delivered images/ directory look unfinished.
+    They are not destroyed: the files are moved under audit/unreferenced-images and
+    the repair log records what happened, so a reviewer can still inspect them.
+    """
+    base = Path(images_dir)
+    if not base.exists():
+        return []
+    referenced = referenced_image_names(markdown)
+    moved: list[str] = []
+    for file in sorted(base.iterdir()):
+        if not file.is_file() or file.name in referenced:
+            continue
+        target_dir = Path(archive_dir)
+        target_dir.mkdir(parents=True, exist_ok=True)
+        target = target_dir / file.name
+        if target.exists():
+            target.unlink()
+        os.replace(file, target)
+        moved.append(file.name)
+    return moved
 
 
 def _clear_readonly(path: Path) -> None:

@@ -12,7 +12,7 @@
 
 > **公开、可下载、可部署**：公开仓库 [Superdong6/docclean-studio](https://github.com/Superdong6/docclean-studio)，[Releases 下载](https://github.com/Superdong6/docclean-studio/releases)，[MIT License](LICENSE)。[v1.0.0](https://github.com/Superdong6/docclean-studio/releases/tag/v1.0.0) 已发布：Windows CI 239 passed（本机 237 passed, 2 skipped），Release ZIP 已匿名下载并校验 SHA-256，解压后 EXE `--help`/`doctor` 通过。请从 Releases 下载 Windows x64 目录版 ZIP，或克隆源码后按 [部署与发布说明](docs/部署与发布.md) 使用 `run.bat`。`.github/workflows/ci.yml` 在 push/PR 时运行 Windows 测试；推送 `v*` 标签时 `release-windows.yml` 在干净的 Windows runner 上重建并校验 EXE、生成 SHA-256 并发布 Release。仓库内旧 `dist/` 不是最新版本；本地最新源码仍用 `run.bat` 运行。
 
-> **最新源码状态（2026-12-30，未重新打包）**：新增独立 **Web 版**（FastAPI + 本地静态前端，使用同一 `docclean` 内核；不是同事的原 Web 工程）：默认只监听 `127.0.0.1:8765`，单团队、单进程，支持上传预检、后台队列/取消、三列对照与实时编辑、元数据/关键词/复核、过程资料与按需 ZIP；Linux 可无 PySide6 运行，带 systemd/Docker 说明。入口 `run_web.bat`，详见 [Web 使用与 Linux 部署](docs/Web使用与Linux部署.md)。桌面版本轮另有：默认密级“公开（1）”；方针政策模板尾“密级、文号”、法律法规模板尾“密级”；敏感性预检命中、批次密级高于公开或疑似敏感内容必须逐文件确认；政策中文序号标题与空白清理。最新本机全量 **282 passed, 2 skipped**（7.69 秒），其中包含 12 项 Web API/入口测试、真实 Edge 离线端到端验证；2026-12-30 质量整改还包括旧式目次逐条换行、重复页眉不抢标题、引用标准/英文题名提取、rowspan/colspan 表格占用核验与表内多条注记不丢字、以及 Web 对照左栏的同源原 PDF 内嵌预览；新增政策统计表头/表尾表单字段逐行保留（不误并段、不强制关键词）；当 MinerU 转换产物带 `layout.json` 时，按原始版面框还原为**空表头 GFM 布局表**（两列表头；表尾识别到三字段时三列，只识别到两字段时按两列保留并复核，缺失字段不编造，识别不足则不恢复；用 `<br>` 保持行内配对，原文字不改），桌面与 Web 共用同一 `Cleaner`/`Validator`/预览。上述新功能未进入旧 v1.0.0 Release/`dist/`，请用 `run.bat` 运行桌面源码、`run_web.bat` 运行 Web 源码。
+> **最新源码状态（2026-12-31，未重新打包）**：新增独立 **Web 版**（FastAPI + 本地静态前端，使用同一 `docclean` 内核；不是同事的原 Web 工程）：默认只监听 `127.0.0.1:8765`，单团队、单进程，支持上传预检、后台队列/取消、三列对照与实时编辑、元数据/关键词/复核、过程资料与按需 ZIP；Linux 可无 PySide6 运行，带 systemd/Docker 说明。入口 `run_web.bat`，详见 [Web 使用与 Linux 部署](docs/Web使用与Linux部署.md)。桌面版本轮另有：默认密级“公开（1）”；方针政策模板尾“密级、文号”、法律法规模板尾“密级”；敏感性预检命中、批次密级高于公开或疑似敏感内容必须逐文件确认；政策中文序号标题与空白清理。最新本机全量 **290 passed, 2 skipped**（7.96 秒），其中包含 14 项 Web API/入口/页图测试、真实 Edge 离线端到端验证；2026-12-30 质量整改还包括旧式目次逐条换行、重复页眉不抢标题、引用标准/英文题名提取、rowspan/colspan 表格占用核验与表内多条注记不丢字、以及 Web 对照左栏的同源原 PDF 预览（2026-12-31 起改为逐页图片并支持与右侧联动滚动）；新增政策统计表头/表尾表单字段逐行保留（不误并段、不强制关键词）；当 MinerU 转换产物带 `layout.json` 时，按原始版面框还原为**内联 HTML 表单布局**（两列表头与外层 flex、表尾多字段同一行；不生成 `<html>/<head>/<body>` 包装，不改字；表尾三列/两列或识别不足时按已识别字段保留并警告），桌面与 Web 共用同一 `Cleaner`/`Validator`/预览。2026-12-31 又完成：所有内容表/表单版式统一输出 HTML，内容表只对外围单元格写去边框样式、内格线由共享 CSS 提供；统计调查制度标题优先识别为方针政策类，元数据从表头“批准文号 / 制定机关（下发部门）”取证并截断相邻“来源”单元格；超 512 字的正文和编号条目按句边界均匀分段、每段复用同一关键词；无正文引用的 MinerU 表格截图移出成果 `images/`，原件留在 `audit/unreferenced-images`；Web 左栏改为服务端 PDF 页图，与右侧预览按滚动比例双向联动（可关闭）。上述新功能未进入旧 v1.0.0 Release/`dist/`，请用 `run.bat` 运行桌面源码、`run_web.bat` 运行 Web 源码。
 
 ---
 
@@ -645,7 +645,7 @@ $env:DEEPSEEK_API_KEY = "sk-..."
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-本工作区最近一次实际运行结果：**282 passed，2 skipped，7.69 秒**（2026-12-30；在 274 项基础上新增 8 项 MinerU 表单版式 GFM 还原回归，另有真实 Edge 离线端到端与 PDF 左栏预览验证；1 条 FastAPI 的 httpx 弃用 warning 无害）。两个 skip 是把输出写到项目外临时目录的测试：本次会话的 Python 子进程以低完整性级别运行，不能写项目外位置；`prepare_output_dir` 的失败提示、相对路径规范化和其余外置路径相关用例已通过。详细记录见 [测试结果.md](测试结果.md)。测试覆盖：
+本工作区最近一次实际运行结果：**290 passed，2 skipped，7.96 秒**（2026-12-31；在 274 项基础上新增 8 项 HTML 表单版式、6 项本轮清洗/元数据规则、1 项 PDF 页图与 1 项 Web 联动回归，另有真实 Edge 离线端到端和双向联动滚动验证；1 条 FastAPI 的 httpx 弃用 warning 无害）。两个 skip 是把输出写到项目外临时目录的测试：本次会话的 Python 子进程以低完整性级别运行，不能写项目外位置；`prepare_output_dir` 的失败提示、相对路径规范化和其余外置路径相关用例已通过。详细记录见 [测试结果.md](测试结果.md)。测试覆盖：
 
 - DOCX/PDF 导入、ZIP 安全解压（路径穿越、压缩炸弹、重复文件）。
 - MinerU 本机成功、失败、重试、输出不完整（模拟 CLI）。
@@ -712,6 +712,7 @@ $env:DEEPSEEK_API_KEY = "sk-..."
 - 过程资料迁移回归（`tests/test_process_materials.py` 4 项）：默认成果文件夹严格只含 MD、原格式原文件与 images；四类辅助件写入过程资料 audit；成果夹混入过程资料会判未通过；同目录重处理会删除旧已知辅助但保留未知用户文件；旧记录 `revalidate` 会把旧报告/记录/metadata 迁移到过程资料区；智能体批次报告、索引、指标、cache 全部在 process 下。UI 另测“打开质检报告/打开过程资料”的 audit 优先与旧成果回退，以及清理任务缓存只删过程资料、不删成果。
 - 2026-12-29 默认公开与元数据/guard 回归（`tests/test_policy_defaults_guard.py` 7 项 + UI workflow 新增逐文件批准 1 项）：政策/法律模板尾字段顺序与默认“密级”无证据不误告警；文号标签/独立文号行保留原文证据；v1→v2 设置迁移只把旧默认 2 改 1、保留明选的 3/4；敏感性标签不误伤《保守国家秘密法》法律名，凭据只报标签不回显值；扫描 DOCX 正文/页眉和 TXT；命中 guard 时不批准则辅助模型与 MinerU 都保持本地，只有 `remote_sensitive_approved` 中精确文件名才放行；`DocumentRecord` 往返保留 guard；界面确认框默认全不勾选、取消不授权、仅回传已勾选的精确文件名，并在启动时显示目的地/用途。
 - 2026-12-29 政策中文序号标题与空白清理回归（`tests/test_chinese_ordinal_and_spacing.py` 4 项）：`一、指导思想`→`## 一、指导思想`+下一行 `**指导思想**`，`（一）调查目的`→`### （一）调查目的`+下一行 `**调查目的**`；带句号/句末标点的编号句不误转标题；仅 policy 生效，法规列表不变；仅含空白行/连续空行/汉字间空格清理有 Repair 且保留结构、列表缩进、公式、HTML 表格和图片内容。
+- 2026-12-31 表单 HTML / 文号 / 分段 / 图片 / 联动回归（`tests/test_form_layout_html.py` 8 项、`tests/test_content_rules_meeting.py` 6 项、`tests/test_web_pdf_pages.py` 1 项、`tests/test_web_app.py` 新增 1 项）：两列表头/多列表尾为 flex HTML（无完整文档壳）、共享预览与 Qt 表格回退、旧 GFM 输入幂等；`调查制度` 标题归政策类并从表头提取批准文号和制定机关，HTML 标签截断避免“来源”混入字段；内容表只去掉外围线、内部格线由 CSS 提供；超 512 字正文和编号条目在句边界均匀分段且复用同一关键词（单句超限保留并警告）；未引用图片移入 audit 而非删除；PDF 逐页渲染与页尺寸接口、页面端联动滚动开关和 CSP 下可运行。
 
 ### 10.1 图文操作手册
 
@@ -882,7 +883,7 @@ $env:DOCCLEAN_CONFIG_DIR = "D:\DocCleanStudio"
 22. **原始预览范围**：左列只对 `.pdf` 显示原始页面，且需要成果目录内有原始 PDF；DOCX/TXT/MD 左列显示 MinerU/解析器转换出的原始 Markdown，不渲染 Word 版式。扫描 PDF 无文本层时，右列仍以清洗结果为准。
 23. **DeepSeek 用量为本地估算**：用量来自实际响应中的 `usage`，余额接口只给当前余额，不提供历史账单；价格表为 2026-12-14 公开价目，节假日需手工 `usage_offpeak_dates`，实际以控制台为准。“平价预算”只是自设提醒，不会自动停调用；未知模型显示未计价。余额查询需要在线且有 Key；“完全离线”时不联网。
 24. **浅色主题与 PDF 预览缩放**：界面固定使用浅色主题，不跟随 Windows 深色模式；PDF 用 `QPdfView.MultiPage` 连续多页，首屏显示第 1 页，可滚轮/滚动条/上一页下一页/缩放/适合宽度。自定义缩放下 Qt 的 currentPage 不更新，程序按页面几何和滚动条位置定位页码（已用 17 页真实混合横/纵向 PDF 核对）；如页面尺寸极不规则，请以可见页面为准。原始 PDF 预览仍需成果目录中的 PDF；扫描页清晰度取决于 MinerU/原件。
-25. **浏览器 Web 版是新增的独立交互层（2026-12-30，仅源码）**：FastAPI + 本地静态前端，同一 `docclean` 核心；默认 `127.0.0.1:8765`、单进程/单 worker，无内建账号，不能直接暴露公网。Web 默认数据目录为 `--data`（或 `DOCCLEAN_WEB_DATA`）；上传上限默认 512 MB。Web 对照的 PDF 记录左栏用同源 iframe 调浏览器内置 PDF 查看器，非 PDF 左栏是解析文本；该查看器由浏览器提供（并非桌面版 QPdf），Web 不做自动续跑（重启把未完成任务标“中断”），也不提供桌面版设置页清理按钮。Linux 使用 `requirements-web.txt`（无 PySide6）与环境变量密钥，不能用 Windows DPAPI；具体见 [Web使用与Linux部署.md](docs/Web使用与Linux部署.md)。
+25. **浏览器 Web 版是新增的独立交互层（2026-12-30，仅源码）**：FastAPI + 本地静态前端，同一 `docclean` 核心；默认 `127.0.0.1:8765`、单进程/单 worker，无内建账号，不能直接暴露公网。Web 默认数据目录为 `--data`（或 `DOCCLEAN_WEB_DATA`）；上传上限默认 512 MB。Web 对照的 PDF 记录左栏在 2026-12-30 曾用同源 iframe 调浏览器内置 PDF 查看器；2026-12-31 改为由 `pypdfium2` 在服务端按页渲染 PNG（可选宽高、页图缓存在任务 audit），非 PDF 左栏仍是解析文本。页图容器与右侧清洗预览按滚动比例双向联动并可关闭；Web 不做自动续跑（重启把未完成任务标“中断”），也不提供桌面版设置页清理按钮。Linux 使用 `requirements-web.txt`（无 PySide6）与环境变量密钥，不能用 Windows DPAPI；具体见 [Web使用与Linux部署.md](docs/Web使用与Linux部署.md)。
 
 ---
 
@@ -891,7 +892,7 @@ $env:DOCCLEAN_CONFIG_DIR = "D:\DocCleanStudio"
 ```text
 docclean/
 ├─ ui/                  PySide6 主窗口、后台线程、三列对照、Markdown/PDF 预览、DeepSeek/云端设置与日志
-├─ web/                 Web 版：app.py(FastAPI)、store.py(WebStore/队列)、__main__.py、static/index.html+app.js+styles.css
+├─ web/                 Web 版：app.py(FastAPI)、store.py(WebStore/队列)、pdf_pages.py(逐页 PNG/页尺寸)、__main__.py、static/index.html+app.js+styles.css
 ├─ markdown_preview.py  无 Qt 的 Markdown→HTML 预览渲染，供 Web 与桌面共用
 ├─ pipeline.py          单文档流水线与阶段事件
 ├─ batch.py             批次编排、去重、结果汇总
@@ -905,7 +906,7 @@ docclean/
 ├─ cleaner.py           Markdown 清洗、分段、关键词、表格/图片
 ├─ markdown_parser.py   Markdown 块解析
 ├─ markdown_tables.py   Markdown→HTML 表格与结构校验
-├─ form_layout.py      MinerU layout.json 的 bbox → 两列表头/多列表尾 GFM 还原（缺失/歧义警告，文字不改）
+├─ form_layout.py      MinerU layout.json 的 bbox → 两列表头/多列表尾 HTML 表单版式（缺失/歧义警告，文字不改）
 ├─ naming.py            成果命名
 ├─ validator.py         17 项质检 + 原文条目双向查漏
 ├─ cache.py             转换缓存、断点续跑台账、规则指纹

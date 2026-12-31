@@ -125,6 +125,21 @@ def test_cross_site_origin_is_rejected_but_same_origin_is_allowed(web):
     assert client.get("/api/settings").status_code == 200
 
 
+def test_web_compare_uses_page_images_and_linked_scroll_endpoints(web):
+    client, _store = web
+    shell = client.get("/").text
+    assert 'id="rawPdf"' in shell and 'class="pdf-preview pdf-pages"' in shell
+    assert 'id="syncScroll"' in shell and "左右联动滚动" in shell
+    js = client.get("/static/app.js").text
+    assert "function syncScroller(" in js and "function loadRawPdfPages(" in js
+    assert "localStorage.getItem('docclean.syncScroll')" in js
+    css = client.get("/static/styles.css").text
+    assert ".pdf-page " in css or ".pdf-page{" in css
+    paths = client.get("/api/openapi.json").json()["paths"]
+    assert "/api/jobs/{job_id}/records/{index}/original/pdf" in paths
+    assert "/api/jobs/{job_id}/records/{index}/original/pages/{page}" in paths
+
+
 def test_upload_process_preview_assets_and_batch_download(web, sample_docx, tmp_path):
     client, store = web
     draft = _upload_docx(client, sample_docx, "../../恶意路径/sample.docx")

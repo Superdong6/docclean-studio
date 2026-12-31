@@ -13,6 +13,7 @@ STANDARD_NO_RE = re.compile(
 LAW_TITLE_RE = re.compile(r"(中华人民共和国[^，。；\n]{1,30}法(?:典)?)")
 LAW_BODY_RE = re.compile(r"(第[一二三四五六七八九十百]+条|本法自|依照本法|本法所称)")
 POLICY_RE = re.compile(r"(关于印发|的通知|的实施意见|贯彻落实|现将.{0,12}印发给你们)")
+POLICY_TITLE_RE = re.compile(r"(?:调查制度|统计制度|管理制度|工作制度|实施办法|实施细则)\s*$")
 STD_BODY_RE = re.compile(r"(本文件规定了|本标准规定了|本规范规定了|规范性引用文件|术语和定义)")
 
 
@@ -57,7 +58,7 @@ def classify_document(markdown: str, original_name: str = "",
         evidence.append("标题/正文出现标准编号")
     if STD_BODY_RE.search(text):
         scores["standard"] = scores.get("standard", 0) + 4
-    if LAW_TITLE_RE.search(title) or re.search(r"中华人民共和国.{1,20}法", text[:2000]):
+    if LAW_TITLE_RE.search(title):
         scores["law"] = scores.get("law", 0) + 6
         evidence.append("标题为“中华人民共和国…法”")
     if LAW_BODY_RE.search(text):
@@ -66,6 +67,11 @@ def classify_document(markdown: str, original_name: str = "",
     if POLICY_RE.search(head):
         scores["policy"] = scores.get("policy", 0) + 4
         evidence.append("出现“关于印发/通知”等公文用语")
+    if POLICY_TITLE_RE.search(title):
+        # “统计调查制度/实施办法”等是方针政策类制度文件；正文引用《统计法》
+        # 不等于文件本身是法律法规。标题后缀是最强的本地证据。
+        scores["policy"] = scores.get("policy", 0) + 14
+        evidence.append("标题为制度/办法类政策文件")
 
     for key, weight, hints in CLASSIFY_RULES:
         for word in hints:

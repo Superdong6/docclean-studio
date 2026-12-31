@@ -667,6 +667,17 @@ class WebStore:
             raise WebError(404, "图片不存在")
         return candidate
 
+    def pdf_page_cache_dir(self, job_id: str, index: int) -> Path:
+        """Audit-local cache for rendered original PDF pages (never in the deliverable)."""
+        job, records = self._job_and_records(job_id)
+        self._check_record_index(records, index)
+        rec = records[index]
+        audit = rec.get("audit_dir")
+        base = Path(audit) if audit else (Path(job.get("work_dir", "")) / "audit")
+        target = base / "pdf-pages"
+        target.mkdir(parents=True, exist_ok=True)
+        return target
+
     def original_path(self, job_id: str, index: int) -> Path:
         job, records = self._job_and_records(job_id)
         self._check_record_index(records, index)

@@ -11,6 +11,9 @@ KEYWORD_RE = re.compile(r"^\*\*([^*\n]{1,60})\*\*[ \t]*$")
 IMAGE_ONLY_RE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)[ \t]*$")
 HTML_TABLE_START = re.compile(r"^\s*<table\b", re.IGNORECASE)
 HTML_TABLE_END = re.compile(r"</table>\s*$", re.IGNORECASE)
+HTML_FORM_START = re.compile(
+    r"^\s*<div\b[^>]*class=[\"\'][^\"\']*\bdocclean-form-layout\b",
+    re.IGNORECASE)
 MD_TABLE_SEP = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$")
 LIST_RE = re.compile(r"^\s{0,3}(?:[-*+]|\d{1,3}[.)]|[a-zA-Z][.)]|[（(]\d{1,3}[）)]|[①-⑳])\s+\S")
 FENCE_RE = re.compile("^\\s*(?:```|~~~)")
@@ -76,6 +79,21 @@ def parse_markdown(markdown: str) -> list[Block]:
             blocks.append(Block("table", text, i + 1, meta={"html": True}))
             i = j + 1
             continue
+        # 从 MinerU 版面坐标恢复的表单表头/表尾：一个带嵌套 div 的 HTML 布局块。
+        if HTML_FORM_START.match(line):
+            j = i
+            depth = 0
+            while j < n:
+                depth += len(re.findall(r"<div\b", lines[j], re.IGNORECASE))
+                depth -= len(re.findall(r"</div\s*>", lines[j], re.IGNORECASE))
+                if depth <= 0:
+                    break
+                j += 1
+            text = "\n".join(lines[i:j + 1])
+            blocks.append(Block("html", text, i + 1,
+                                meta={"html": True, "form_layout": True}))
+            i = j + 1
+            continue
         # Markdown 表格
         if line.lstrip().startswith("|") and i + 1 < n and MD_TABLE_SEP.match(lines[i + 1]):
             j = i + 2
@@ -139,6 +157,7 @@ def _starts_structure(line: str) -> bool:
         or LIST_RE.match(line)
         or FENCE_RE.match(line)
         or HTML_TABLE_START.match(line)
+        or HTML_FORM_START.match(line)
         or line.strip().startswith("$$")
         or IMAGE_ONLY_RE.match(line.strip())
     )

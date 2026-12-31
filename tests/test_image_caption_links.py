@@ -166,7 +166,7 @@ def test_second_cleaning_with_keywords_keeps_image_references_when_rename_disabl
 
 def test_pipeline_keeps_standard_numbered_images_and_writes_folder_without_zip(
         tmp_path: Path, sample_docx: Path):
-    """回归：标准号规范化不得改坏图片路径；未引用原图保留；默认只生成目录。"""
+    """回归：标准号规范化不改坏图片路径；无引用原图移出成果但留在审核资料；默认只生成目录。"""
     from docclean.models import ConversionOutput, ImageAsset, LEVEL_FAIL, LEVEL_REVIEW
     from docclean.pipeline import DocumentProcessor, ProcessOptions
     from docclean.ingest import CollectedInput
@@ -219,8 +219,11 @@ def test_pipeline_keeps_standard_numbered_images_and_writes_folder_without_zip(
     assert not list(folder.glob("*.zip"))
 
     result_images = sorted(p.name for p in (folder / "images").iterdir())
-    assert len(result_images) >= 2, result_images
-    assert any("孤儿扫描页" in name for name in result_images), result_images
+    assert len(result_images) == 1, result_images
+    assert any("图1" in name for name in result_images), result_images
+    assert not any("孤儿扫描页" in name for name in result_images), result_images
+    archived = Path(record.audit_dir) / "unreferenced-images" / "孤儿扫描页.png"
+    assert archived.is_file(), "unreferenced image must be retained in audit, not deleted"
     assert all((folder / "images" / name).stat().st_size > 0 for name in result_images)
 
     md_text = (folder / (record.base_name + ".md")).read_text(encoding="utf-8")
@@ -233,7 +236,8 @@ def test_pipeline_keeps_standard_numbered_images_and_writes_folder_without_zip(
     assert "HJ 1175—2021-监测流程图" not in md_text
     assert not any(f.title == "图片链接失效" for f in record.findings)
     assert not any(f.level == LEVEL_FAIL and "图片" in f.title for f in record.findings)
-    retained = [f for f in record.findings
-                if f.title == "未引用图片（已保留）"]
-    assert retained and all(f.level == LEVEL_REVIEW for f in retained)
-    assert not any("删除未引用图片" in str(repair) for repair in record.repair_log)
+    # The unreferenced image is removed from the deliverable, not the project:
+    # it must be in the audit archive and the move recorded in the repair log.
+    assert not any(f.title.startswith("未引用图片") for f in record.findings)
+    assert any(r.get("action") == "移出未引用图片" for r in record.repair_log)
+    assert archived.is_file()

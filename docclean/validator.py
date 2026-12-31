@@ -13,7 +13,7 @@ from .config.defaults import (
 from .markdown_parser import (
     KEYWORD_RE, is_page_number_line, looks_like_toc_title, parse_markdown,
 )
-from .form_layout import is_form_layout_markdown
+from .form_layout import is_form_layout_html, is_form_layout_markdown
 from .markdown_tables import html_table_caption, validate_html_table
 from .models import (
     LEVEL_FAIL, LEVEL_PASS, LEVEL_REVIEW, CheckSummary, Finding,
@@ -425,6 +425,7 @@ class Validator:
         routing_headers = 0
         form_fields = 0
         form_layout_tables = 0
+        form_layout_html = 0
         heading = ""
         last_keyword = ""
         last_heading = ""
@@ -465,12 +466,20 @@ class Validator:
                 elif block.line < len(lines) and not lines[block.line].strip():
                     self.add("07-keyword", "关键词后留空行", LEVEL_FAIL,
                              "关键词后不得留空行", line=block.line, snippet=kw)
-                if kw == last_keyword and heading == last_heading:
+                previous_is_keyword = idx > 0 and blocks[idx - 1].kind == "keyword"
+                if (kw == last_keyword and heading == last_heading
+                        and previous_is_keyword):
+                    # Repeating the same keyword before every chunk of one long
+                    # paragraph is intentional (and required for retrieval).  Only
+                    # two adjacent duplicate keyword lines are a formatting error.
                     self.add("07-keyword", "关键词重复", LEVEL_REVIEW,
-                             f"同一标题下重复使用关键词“{kw}”", line=block.line,
-                             advice="为新段落生成新的概括性关键词")
+                             f"同一标题下相邻重复使用关键词“{kw}”", line=block.line,
+                             advice="删除多余的相邻关键词行；分块正文可沿用同一关键词")
                 last_keyword = kw
                 last_heading = heading
+                continue
+            if block.kind == "html" and is_form_layout_html(block.text):
+                form_layout_html += 1
                 continue
             if block.kind == "para":
                 if is_document_routing_line(block.text):
@@ -529,17 +538,22 @@ class Validator:
             self.unverifiable.append(
                 f"共 {form_fields} 组表格式表头/表尾字段按原文逐行保留，不生成关键词；"
                 "其表头/表尾含义是否完整仍应人工对照原表")
-        if form_layout_tables:
+        if form_layout_tables or form_layout_html:
             self.unverifiable.append(
-                f"共 {form_layout_tables} 个表格式表头/表尾按 MinerU 版面坐标还原为 GFM 布局"
-                "（非内容表格，不要求表名/关键词）；两列或三列文字配对需对照原页人工确认")
+                f"共 {form_layout_tables} 个 GFM / {form_layout_html} 个 HTML 表单版式"
+                "按 MinerU 版面坐标还原（非内容表格，不要求表名/关键词）；"
+                "表头两列、表尾多列的文字配对仍需对照原页人工确认")
 
     # 8 -----------------------------------------------------------------
     def _check_tables(self, blocks, lines: list[str]) -> None:
         self.scope.append("表格 HTML 结构/合并单元格/行列")
         count = 0
         form_layout_count = 0
+        form_layout_html = 0
         for block in blocks:
+            if block.kind == "html" and is_form_layout_html(block.text):
+                form_layout_html += 1
+                continue
             if block.kind != "table":
                 continue
             if is_form_layout_markdown(block.text):
@@ -561,10 +575,10 @@ class Validator:
                          "表名应使用 <caption> 保留", line=block.line)
         if count:
             self.unverifiable.append(f"共 {count} 个表格的内容与源文档逐格对照需人工抽检")
-        if form_layout_count:
+        if form_layout_count or form_layout_html:
             self.unverifiable.append(
-                f"共 {form_layout_count} 个表单版式 GFM 表（表头两列/表尾多列）由 MinerU 版面框还原，"
-                "不是内容数据表；不按 HTML 表格结构检查，字段配对和换行需人工对照原页")
+                f"共 {form_layout_count} 个 GFM / {form_layout_html} 个 HTML 表单版式由 MinerU 版面框还原，"
+                "不是内容数据表；HTML 版式不按内容表格要求表名，字段配对和换行需人工对照原页")
 
     # 9 -----------------------------------------------------------------
     def _check_formulas(self, blocks, lines: list[str]) -> None:

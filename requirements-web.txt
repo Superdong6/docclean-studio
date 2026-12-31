@@ -4,6 +4,8 @@
 
 python-docx>=1.1,<2
 pypdf>=5,<7
+# 浏览器端左右联动对照用的 PDF 页图渲染（PDFium；不依赖系统 poppler/PySide6）。
+pypdfium2>=4.30,<6
 Pillow>=10,<14
 lxml>=5,<7
 matplotlib>=3.8,<4

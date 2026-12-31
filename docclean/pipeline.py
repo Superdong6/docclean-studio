@@ -34,7 +34,9 @@ from .errors import (
 from .ingest import CollectedInput, probe_file
 from .models import DocumentRecord, LEVEL_FAIL, LEVEL_REVIEW, assign_missing_finding_ids, write_json
 from .naming import build_base_name
-from .packager import package_document, write_text_file
+from .packager import (
+    archive_unreferenced_images, package_document, write_text_file,
+)
 from .parsers.docx_parser import DocxParser
 from .parsers.pdf_cover import extract_pdf_cover_text, parse_standard_cover
 from .parsers.txt_parser import TxtParser
@@ -680,8 +682,21 @@ class DocumentProcessor:
             except Exception as exc:
                 cleaned.warnings.append(f"OCR 漏字原件核对未执行：{exc}")
             record.cleaned_markdown = cleaned.markdown
-            # 图片资源是原始转换产物：未引用图片也完整保留到成果 images/，
-            # 由质检作为复核项提示；不再按 Markdown 引用关系删除源图。
+            # MinerU 还会为每个表格另存一张截图，但清洗成果使用 HTML 表格，
+            # 这些截图没有正文引用且多为无意义哈希名。把它们移出成果 images/，
+            # 存到 audit/unreferenced-images 供复核，避免成果夹看起来未完成。
+            unreferenced = archive_unreferenced_images(
+                images_dir, cleaned.markdown, Path(job) / "audit" / "unreferenced-images")
+            if unreferenced:
+                cleaned.repairs.extend(
+                    Repair(0, "移出未引用图片", name,
+                           f"audit/unreferenced-images/{name}",
+                           "图片未被清洗后正文引用（常见为 MinerU 额外导出的表格截图）；"
+                           "移出成果 images/，原件保留在过程资料备查")
+                    for name in unreferenced)
+                cleaned.warnings.append(
+                    f"已将 {len(unreferenced)} 张未被正文引用的图片移出成果 images/；"
+                    "原件保存在过程资料 audit/unreferenced-images，未删除")
             self._check_cancel()
             line_offset = next((r.end_line for r in web.removed
                                 if r.start_line == 1), 0)
@@ -886,7 +901,7 @@ class DocumentProcessor:
             out.markdown = restored
             msg = (
                 f"已按 MinerU 版面坐标还原 {report.headers} 个两列表单表头 / "
-                f"{report.footers} 个多列表单表尾（GFM 布局；仅调整空间配对与换行，未改写文字），"
+                f"{report.footers} 个多列表单表尾（HTML 版式；仅调整空间配对与换行，未改写文字），"
                 "字段配对仍应人工对照原页")
             if report.partial_footers or report.missing_footers:
                 msg += (

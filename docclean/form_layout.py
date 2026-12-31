@@ -4,16 +4,19 @@ MinerU's Markdown reading order often lists all left-column labels first and the
 right-column labels.  That loses the spatial pairing of the printed form.  The layout
 JSON still carries the text bounding boxes.  This module uses only those boxes and the
 original text (never OCR guesses): a field is assigned to the left/right column by its
-label and box, then emitted as a GFM table with one record per visual line.
+label and box, then emitted as a positioned HTML fragment.
 
-The result is deliberately a plain GFM table with a blank header row.  The cleaner,
-validator and shared Markdown preview recognise that narrow shape as form layout and
-do not demand a table caption/keyword.  No wording or field value is invented.
+The fragment follows the project form template: a flex container with the two header
+columns, and a flex row for the footer fields.  It is never wrapped in a complete
+HTML document.  The cleaner, validator and shared Markdown preview recognise the
+docclean-form-layout marker and do not demand a table caption/keyword.  No wording or
+field value is invented.
 """
 from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
+import html
 import json
 import re
 from pathlib import Path
@@ -257,6 +260,42 @@ def _gfm_form_table(columns: list[str]) -> list[str]:
     ]
 
 
+def _html_field(text: str) -> str:
+    """Render one source field as an inline HTML row without rewriting its wording."""
+    value = (text or "").replace("\\_", "_").replace("\\＿", "＿").strip()
+    return html.escape(value, quote=False)
+
+
+def _form_header_html(left: list[str], right: list[str]) -> list[str]:
+    """Two-column form header in the inline-flex HTML style used by the manual template."""
+    lines = [
+        '<div class="docclean-form-layout docclean-form-header" '
+        'style="width: 85%; margin-bottom: 10px; display: flex; justify-content: space-between;">'
+    ]
+    for column in (left, right):
+        lines.append('  <div style="line-height: 1.8;">')
+        lines.extend(f"    <div>{_html_field(value)}</div>" for value in column)
+        lines.append("  </div>")
+    lines.append("</div>")
+    return lines
+
+
+def _form_footer_html(fields: list[str]) -> list[str]:
+    """One flex row for the footer/fill-in fields; column labels stay on one visual row."""
+    lines = [
+        '<div class="docclean-form-layout docclean-form-footer" '
+        'style="width: 100%; margin-top: 15px; display: flex; justify-content: space-between;">'
+    ]
+    lines.extend(f"  <div>{_html_field(value)}</div>" for value in fields)
+    lines.append("</div>")
+    return lines
+
+
+def is_form_layout_html(text: str) -> bool:
+    """True for a restored form header/footer HTML fragment (not a content table)."""
+    return bool(re.search(r'<div\b[^>]*class="[^"]*\bdocclean-form-layout\b', text or "", re.I))
+
+
 def _split_gfm_row(line: str) -> list[str]:
     value = line.strip()
     if value.startswith("|"):
@@ -343,15 +382,16 @@ def _add_footer_from_raw(entries: list[tuple[str, float]], fields: list[str], of
 
 
 def restore_form_layouts(markdown: str, artifacts) -> tuple[str, LayoutRestoreReport]:
-    """Replace fragmentary form header/footer lines with GFM tables using layout boxes.
+    """Replace fragmentary form header/footer lines with HTML layout blocks using boxes.
 
     The function is text-preserving: only line arrangement changes.  When a code/field
     cannot be matched or layout.json is absent, the input is returned unchanged.
     """
     report = LayoutRestoreReport()
     text = (markdown or "").replace("\r\n", "\n").replace("\r", "\n")
-    if not text or any(is_form_layout_markdown(b.text) for b in parse_markdown(text)
-                       if b.kind == "table"):
+    if not text or ("docclean-form-layout" in text) or any(
+            is_form_layout_markdown(b.text) for b in parse_markdown(text)
+            if b.kind == "table"):
         return text, report
     layout_path = _find_layout_path(artifacts)
     if layout_path is None:
@@ -382,8 +422,7 @@ def restore_form_layouts(markdown: str, artifacts) -> tuple[str, LayoutRestoreRe
         group = candidates.pop(0)
         start_i = blocks[group["start"]].line - 1
         end_i = blocks[group["end"]].end_line
-        columns = ["<br>".join(form.left), "<br>".join(form.right)]
-        header_ops.append((start_i, end_i, _gfm_form_table(columns)))
+        header_ops.append((start_i, end_i, _form_header_html(form.left, form.right)))
         report.headers += 1
 
         # Footer/raw footer detection: the remainder of this section, up to the next
@@ -433,7 +472,7 @@ def restore_form_layouts(markdown: str, artifacts) -> tuple[str, LayoutRestoreRe
             b = blocks[block_id]
             header_ops.append((b.line - 1, b.end_line, []))
         last_table = blocks[table_ids[-1]]
-        insert_ops.append((last_table.end_line, [""] + _gfm_form_table(footers) + [""]))
+        insert_ops.append((last_table.end_line, [""] + _form_footer_html(footers) + [""]))
         report.footers += 1
         if len(footers) < 3:
             report.partial_footers += 1

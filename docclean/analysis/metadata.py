@@ -25,7 +25,7 @@ LABEL_PATTERNS = {
     "英文名称": r"(?:英文名称|英文名|English\s*(?:Name|Title))\s*[:：]\s*(.+)",
     "发布日期": r"(?:发布日期|发布时间|印发日期|颁布日期)\s*[:：]\s*(.+)",
     "实施日期": r"(?:实施日期|施行日期|生效日期)\s*[:：]\s*(.+)",
-    "发布单位": r"(?:发布单位|印发单位|颁布单位|发布机关)\s*[:：]\s*(.+)",
+    "发布单位": r"(?:发布单位|印发单位|下发部门|颁布单位|发布机关|制定机关)\s*[:：]\s*(.+)",
     "抄送单位": r"(?:抄送单位|抄\s*送)\s*[:：]\s*(.+)",
     "适用范围": r"(?:适用范围|适用对象)\s*[:：]\s*(.+)",
     "引用标准": r"(?:引用标准|引用文件|规范性引用文件)\s*[:：]\s*(.+)",
@@ -107,7 +107,10 @@ def _find_label(lines: list[str], field_name: str, limit: int = 80):
     for idx, line in enumerate(lines[:limit], start=1):
         m = rx.search(line)
         if m:
-            value = m.group(1).strip().strip("，,。；;")
+            value = m.group(1).strip()
+            # Values can sit in MinerU HTML table cells.  Stop at the first tag so
+            # a following “来源:…/主题分类:…” cell never becomes part of the value.
+            value = re.split(r"<[^>]*>", value, maxsplit=1)[0].strip().strip("，,。；;")
             return value, Evidence(idx, line.strip()[:160])
     return None
 
@@ -441,6 +444,9 @@ ORG_FALLBACK_FIELDS = {"发布单位", "作者/编写单位", "编制单位", "�
 
 
 def _find_org(lines: list[str], field_name: str, limit: int = 120):
+    if field_name == "发布单位":
+        # 政策统计制度的“制定机关”通常在目录之后的表头，能越过前 120 行。
+        limit = max(limit, 400)
     hit = _find_label(lines, field_name, limit)
     if hit:
         return hit[0], hit[1], 0.9
@@ -675,7 +681,7 @@ def _find_standard_no(lines: list[str], title: str):
 
 def _find_doc_number(lines: list[str]):
     """从政策版头/标签找有原文证据的发文字号，不把正文引用当作文号。"""
-    hit = _find_label(lines, "文号", 120)
+    hit = _find_label(lines, "文号", 400)
     if hit:
         value, ev = hit
         return value, ev, 0.95

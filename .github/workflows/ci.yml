@@ -68,7 +68,7 @@ jobs:
       - name: Byte-compile Web core
         run: python -m compileall -q docclean tests
       - name: Run Web API and entry tests without Qt
-        run: python -m pytest -q -o addopts= tests/test_web_app.py tests/test_web_entry.py
+        run: python -m pytest -q -o addopts= tests/test_web_app.py tests/test_web_entry.py tests/test_web_pdf_pages.py
       - name: Build Linux Web container
         run: docker build -t docclean-studio-web:ci .
       - name: Smoke-test the container over HTTP

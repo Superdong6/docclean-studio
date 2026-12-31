@@ -21,6 +21,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ..config.defaults import APP_VERSION
 from .preview import render_preview_markdown
+from .pdf_pages import pdf_page_count, pdf_page_sizes, render_pdf_page
 from .store import WebError, WebStore, sanitize_upload_name
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -267,6 +268,39 @@ def create_app(store: WebStore | None = None) -> FastAPI:
             path, filename=path.name, media_type=media_type,
             content_disposition_type="inline" if inline else "attachment",
         )
+
+    @app.get("/api/jobs/{job_id}/records/{index}/original/pdf")
+    def record_original_pdf_meta(job_id: str, index: int, request: Request):
+        path = request.app.state.store.original_path(job_id, index)
+        if path.suffix.lower() != ".pdf":
+            raise WebError(404, "该记录不是 PDF")
+        try:
+            return {"pages": pdf_page_count(path), "sizes": pdf_page_sizes(path)}
+        except Exception as exc:
+            raise WebError(422, f"PDF 页数读取失败：{type(exc).__name__}") from exc
+
+    @app.get("/api/jobs/{job_id}/records/{index}/original/pages/{page}")
+    def record_original_pdf_page(job_id: str, index: int, page: int, request: Request,
+                                width: int = 1100):
+        """Render one original PDF page as PNG for plugin-free linked scrolling."""
+        if page < 1:
+            raise WebError(400, "PDF 页码必须从 1 开始")
+        store: WebStore = request.app.state.store
+        path = store.original_path(job_id, index)
+        if path.suffix.lower() != ".pdf":
+            raise WebError(404, "该记录不是 PDF")
+        safe_width = max(320, min(int(width or 1100), 2200))
+        try:
+            data = render_pdf_page(
+                path, page - 1, width=safe_width,
+                cache_dir=store.pdf_page_cache_dir(job_id, index))
+        except ValueError as exc:
+            raise WebError(404, f"PDF 页不存在：第 {page} 页") from exc
+        except Exception as exc:
+            # Missing pypdfium2 or a malformed original must not crash the job API.
+            raise WebError(422, f"原始 PDF 页渲染失败：{type(exc).__name__}") from exc
+        return Response(content=data, media_type="image/png",
+                        headers={"Cache-Control": "no-store"})
 
     @app.get("/api/jobs/{job_id}/records/{index}/download")
     def record_download(job_id: str, index: int, request: Request):

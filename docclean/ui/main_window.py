@@ -1407,7 +1407,8 @@ class MainWindow(QMainWindow):
         text = record.cleaned_markdown if markdown is None else markdown
         try:
             html = markdown_to_html(text or "",
-                                    title=record.title or record.original_name)
+                                    title=record.title or record.original_name,
+                                    qt_compat=True)
         except Exception:
             html = ("<pre>" + (text or "").replace("<", "&lt;")
                     + "</pre>")

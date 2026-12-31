@@ -2,6 +2,8 @@
 PySide6>=6.8,<7
 python-docx>=1.1,<2
 pypdf>=5,<7
+# Web 版 PDF 页图渲染；桌面 PDF 控件仍使用 PySide6。
+pypdfium2>=4.30,<6
 Pillow>=10,<14
 lxml>=5,<7
 matplotlib>=3.8,<4

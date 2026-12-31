@@ -110,7 +110,7 @@ def test_whitespace_cleanup_repairs_and_structure_preservation():
     assert not re.search(r"\n[ \t]+\n", md)
     # 公式和表格结构仍完整。
     assert "$$\na + b\n$$" in md
-    assert "<table>" in md and "<td>甲乙</td>" in md and "</table>" in md
+    assert re.search(r'<table\b[^>]*>', md) and re.search(r'<td[^>]*>甲乙</td>', md) and "</table>" in md
 
 def test_standard_name_single_space_is_preserved_but_double_cjk_space_is_removed():
     raw = ("HJ 2.1 建设项目环境影响评价技术导则 总纲\n\n"

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from docclean.markdown_tables import (
@@ -113,7 +114,7 @@ def test_mineru_table_gets_caption_thead_and_th():
     result = cleaner.clean(raw)
     assert "<caption>2024年突发地质灾害情况一览表</caption>" in result.markdown
     assert "<thead>" in result.markdown and "<tbody>" in result.markdown
-    assert "<th>序号</th>" in result.markdown
+    assert re.search(r"<th[^>]*>序号</th>", result.markdown)
     assert "**2024年突发地质灾害情况一览表**" in result.markdown
 
 

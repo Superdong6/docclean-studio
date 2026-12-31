@@ -19,9 +19,9 @@ from .models import ConversionOutput, ImageAsset, write_json
 from .utils import now_iso
 
 
-# 2026-12-30: restore two-column headers / multi-column footers from MinerU layout boxes.
-# Old cached raw Markdown lacks those GFM form-layout rows and must not be reused.
-CONVERSION_ROUTE_REVISION = "mineru-form-layout-2026-12-30"
+# 2026-12-31: restore two-column headers / multi-column footers as HTML fragments.
+# Old cached raw Markdown still has GFM (or no) layout rows and must not be reused.
+CONVERSION_ROUTE_REVISION = "mineru-form-html-2026-12-31"
 
 
 def _digest(payload: Any) -> str:
